@@ -106,16 +106,16 @@
 
 <section class="band privacy" id="privacy"><div class="wrap">
   <p class="eyebrow">Zero storage</p>
-  <h2 class="h-xl">We store nothing. No server to store it on.</h2>
-  <p class="lead">No backend, no database, no accounts. Your address goes straight to the chain, never through us.</p>
+  <h2 class="h-xl">We store nothing. No addresses, no cookies.</h2>
+  <p class="lead">No database, no accounts, no cookies. Your browser asks the chain directly. Our relay only steps in when explorers are busy, and it keeps nothing.</p>
   <div class="flow" aria-label="Where your address goes">
     <div class="fl-node you"><span>💻</span><b>Your browser</b><small>runs every check</small></div>
     <div class="fl-arrow ok"><span>address</span></div>
     <div class="fl-node pub"><span>⛓</span><b>Public explorers</b><small id="flHosts">mempool.space, publicnode, blockscout</small></div>
-    <div class="fl-node gone"><span>🗄</span><b>PQXposed server</b><small>does not exist</small></div>
+    <div class="fl-node gone"><span>🗄</span><b>PQXposed database</b><small>does not exist</small></div>
   </div>
   <div class="zeros">
-    <div><b>0</b>servers see your address</div>
+    <div><b>0</b>addresses stored or logged</div>
     <div><b>0</b>cookies or ad trackers</div>
     <div><b>0</b>wallet connections</div>
     <div><b>100%</b>open source</div>
@@ -125,6 +125,8 @@
     <ol>
       <li>Open DevTools → <b>Network</b>.</li>
       <li>Check an address. Only these get it: <span id="srcs"></span>.</li>
+      <li>If every explorer is busy, the lookup goes through our relay (/api). It forwards the request once and keeps no logs, cache or copy of the address.</li>
+      <li>Prices and the leaderboard come from our edge cache. They hold public data only.</li>
       <li>Google Fonts, api.github.com (star count) and Vercel's cookieless page-view counter load too. None of them get your address.</li>
       <li>Explorers see your IP, like any explorer. Never paste a seed phrase.</li>
     </ol>

@@ -1,6 +1,7 @@
 import { classify } from './core.js';
 import * as api from './api.js';
-import { SNAPSHOT_PRICES, STATS, WHALES, QDAY_MARKS, SOURCES, PLAYBOOK, KNOWN_KEYS } from './data.js';
+import { assess } from './assess.js';
+import { SNAPSHOT_PRICES, STATS, WHALES, QDAY_MARKS, SOURCES, PLAYBOOK } from './data.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,35 +16,6 @@ let price = { ...SNAPSHOT_PRICES };
 let whaleRows = [];
 let current = null;
 
-/* ---------- assess one address: offline class + live chain data ---------- */
-async function assess(a) {
-  const r = await classify(a);
-  if (!r || r.err) return { a, err: r ? r.err : 'Empty' };
-  const res = { a, r, chain: r.chain, bal: null, exposed: null, keyIn: r.st === 'hot', live: false, note: '' };
-  try {
-    if (r.chain === 'SOL') {
-      res.exposed = r.st !== 'safe';
-      res.bal = (await api.sol(a)).bal;
-    } else if (r.chain === 'BTC') {
-      if (/^[0-9a-f]+$/i.test(a)) { res.exposed = true; res.note = 'Raw public keys are not looked up; balance unknown.'; return res; }
-      if (KNOWN_KEYS[a]) { res.keyIn = true; res.note = KNOWN_KEYS[a]; }
-      const d = await api.btc(a);
-      res.bal = d.bal; res.txs = d.txs; res.spent = d.spent;
-      res.exposed = res.keyIn || d.spent;
-      if (!d.used) res.note = 'This address has never been used on chain.';
-    } else {
-      const d = await api.eth(a);
-      res.bal = d.bal; res.contract = d.contract;
-      res.exposed = d.contract ? false : d.nonce > 0;
-      if (d.contract) res.note = 'This is a smart contract. It has no private key to steal.';
-    }
-    res.live = true;
-  } catch (e) {
-    res.fail = e.name === 'AbortError' ? 'The lookup timed out' : e.message;
-    res.exposed = r.st === 'hot' ? true : r.st === 'safe' ? false : null;
-  }
-  return res;
-}
 const usdOf = res => (res.bal || 0) * price[res.chain];
 function tier(res) {
   if (res.exposed === false) return ['Quantum Ready', 'okc'];
@@ -69,6 +41,7 @@ async function check(a) {
   if (res.err) { $('out').innerHTML = `<div class="verdict midc" style="font-size:30px">Can't read that</div><p>${esc(res.err)}</p>`; $('tools').hidden = true; return; }
   current = res;
   renderResult();
+  if ($('retry')) $('retry').onclick = () => check(a);
   $('tools').hidden = false;
   renderClock(); renderBip(); renderBadge();
   res.since = 'loading'; renderTimer();
@@ -90,11 +63,13 @@ function renderResult() {
   const sat = STATS.satoshi * price.BTC;
   const rank = u > 0 ? whaleRows.filter(w => w.exposed && usdOf(w) > u).length + 2 : null; // +1 for Satoshi row
   const vs = hot && u > 0 ? `Satoshi has ${num(sat / u)}× more at risk.${whaleRows.length ? ` You'd rank #${rank} on our leaderboard.` : ''}`
-    : hot ? `Same risk as Satoshi, just an empty wallet.` : `Unlike Satoshi's coins, your key isn't showing.`;
+    : hot && res.bal == null ? `Balance unknown until the explorers answer.` : hot ? `Same risk as Satoshi, just an empty wallet.` : `Unlike Satoshi's coins, your key isn't showing.`;
   $('out').innerHTML = `<span class="tag ${cls}">${esc(r.chain)} · ${esc(r.type)}</span>
   <div class="verdict ${cls}">${lbl(v, 'l')}</div><p>${line}</p>
   ${res.note ? `<p><b>${esc(res.note)}</b></p>` : ''}
-  ${res.fail ? `<p class="err">Live lookup failed (${esc(res.fail)}). Showing what the address format alone tells us.</p>` : ''}
+  ${res.fail ? (res.busy
+    ? `<div class="busy"><b>Block explorers are busy right now.</b> We're showing what the address format tells us. <button type="button" class="ghost" id="retry">Retry</button></div>`
+    : `<p class="err">Live lookup failed (${esc(res.fail)}). Showing what the address format alone tells us.</p>`) : ''}
   <div class="chain"><div><b>Private key</b>secret</div><div class="${hot ? 'brk' : 'safe'}"><b>${hot ? 'Breakable' : 'Out of reach'}</b>${hot ? "Shor's algorithm" : 'nothing to attack'}</div><div class="${hot ? 'brk' : ''}"><b>Public key</b>${hot ? 'visible on chain' : 'not visible'}</div></div>
   <div class="figs"><div><b>${res.bal == null ? '–' : num(res.bal, 4) + ' ' + r.chain}</b>balance now</div><div class="${hot ? 'hot' : ''}"><b>${hot ? money(u) : '$0'}</b>at risk on Q-day</div><div class="${hot ? 'hot' : ''}" id="timer"><b>–</b>key exposed for</div></div>
   <p>${esc(vs)}</p>
@@ -264,10 +239,15 @@ function drawScan() {
   ${by.length ? `<div class="bychain">${by.map(b => `<div class="bc-row"><span>${cg(b.c)} ${b.n} addr</span><div class="bc-track" style="width:${Math.max(4, (b.x + b.s) / max * 100)}%"><div class="bc-x" style="flex:${b.x || 0}"></div><div class="bc-s" style="flex:${b.s || 0}"></div></div><span class="r">${money(b.x)}</span></div>`).join('')}
     <div class="legend-dots"><span><i style="background:var(--hot)"></i>Xposed value</span><span><i style="background:var(--ok)"></i>Hidden or keyless</span></div></div>` : ''}
   <div class="tabs"><div class="seg" id="pfTabs">${[['all', 'All'], ['x', 'Xposed'], ['s', 'Safe'], ['e', 'Unknown']].map(([k, t]) => `<button data-v="${k}" class="${pfTab === k ? 'on' : ''}">${t} ${n[k]}</button>`).join('')}</div>
-    <button type="button" class="ghost" id="pfCsv">Export CSV</button></div>
+    <button type="button" class="ghost" id="pfCsv">Export CSV</button>${pfRows.some(r => r.busy) ? '<button type="button" class="ghost" id="pfRetry">Retry busy lookups</button>' : ''}</div>
   <div class="res-list">${shown.map(r => r.err
     ? `<div class="res"><span>⚠</span><div><span class="mono">${esc(short(r.a))}</span><small class="err">${esc(r.err)}</small></div></div>`
     : `<div class="res">${cg(r.chain)}<div><a class="mono" href="${esc(EXPLORER[r.chain](r.a))}" target="_blank" rel="noopener">${esc(short(r.a))}</a><small>${esc(r.r.type)}</small></div>${pill(r)}<div class="amt ${r.exposed ? 'hotc' : ''}">${r.exposed ? money(usdOf(r)) : '$0'}<small>${r.bal == null ? '–' : num(r.bal, 4) + ' ' + r.chain}</small></div></div>`).join('')}</div>`;
+  if ($('pfRetry')) $('pfRetry').onclick = async () => {
+    $('pfRetry').disabled = true;
+    for (let i = 0; i < pfRows.length; i++) if (pfRows[i].busy) { pfRows[i] = await assess(pfRows[i].a); await sleep(400); }
+    drawScan();
+  };
   $('pfTabs').onclick = e => { const b = e.target.closest('button'); if (b) { pfTab = b.dataset.v; drawScan(); } };
   $('pfCsv').onclick = () => {
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -308,15 +288,23 @@ $('wb').onclick = e => { const b = e.target.closest('.copy-a'); if (!b) return; 
 async function loadWhales() {
   whaleRows = []; lbAt = null;
   drawWhales();
-  for (let i = 0; i < WHALES.length; i += 3) {
-    const got = await Promise.all(WHALES.slice(i, i + 3).map(async w => {
-      const r = await assess(w.addr);
-      return { ...r, name: w.name, a: w.addr, err: r.err || (r.live ? null : r.fail) };
-    }));
-    whaleRows.push(...got); drawWhales();
+  let src = 'live';
+  try {
+    const r = await fetch('/api/leaderboard');
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    whaleRows = j.rows; lbAt = new Date(j.updated); src = 'cache';
+  } catch {
+    for (let i = 0; i < WHALES.length; i += 3) {
+      const got = await Promise.all(WHALES.slice(i, i + 3).map(async w => {
+        const r = await assess(w.addr);
+        return { ...r, name: w.name, a: w.addr, err: r.err || (r.live ? null : r.fail) };
+      }));
+      whaleRows.push(...got); drawWhales();
+    }
+    lbAt = new Date();
   }
-  lbAt = new Date();
-  $('lbSrc').firstChild.textContent = `Balances read live from ${[...new Set(WHALES.map(w => api.SOURCES[w.chain]))].join(', ')} at ${lbAt.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Labels from public explorer tags. Satoshi's row is an estimate. Missing a wallet? `;
+  $('lbSrc').firstChild.textContent = `Balances read from ${[...new Set(WHALES.map(w => api.SOURCES[w.chain]))].join(', ')}${src === 'cache' ? ', refreshed at most every 15 minutes for everyone' : ' by your browser'}. Updated ${lbAt.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Labels from public explorer tags. Satoshi's row is an estimate. Missing a wallet? `;
   drawWhales();
   if (current) renderResult(), renderTimer();
 }

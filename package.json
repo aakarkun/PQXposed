@@ -1,0 +1,6 @@
+{
+  "name": "pqxposed",
+  "private": true,
+  "type": "module",
+  "description": "Static site plus a few stateless edge functions in /api. No build step, no dependencies."
+}

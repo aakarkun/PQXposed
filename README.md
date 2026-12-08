@@ -36,10 +36,12 @@ A large enough quantum computer running Shor's algorithm turns a public key into
 
 ## Privacy
 
-Static site. No backend, no database, no accounts, no cookies.
+Static site plus a few stateless edge functions. No database, no accounts, no cookies.
 
 - Your address goes only from your browser to `mempool.space`, `ethereum-rpc.publicnode.com`, `eth.blockscout.com` and `solana-rpc.publicnode.com`.
 - Prices come from `api.coingecko.com`, the star count from `api.github.com`, fonts from Google Fonts. None of them receive your address.
+- If every public explorer is busy, the browser falls back to our stateless relay (`/api/rpc`, `/api/btc`). It forwards the request once and never logs, caches or stores the address. Set `SOL_RPC_URL` / `ETH_RPC_URL` in Vercel to use private RPC keys there.
+- Prices (`/api/prices`, 60 s) and the leaderboard (`/api/leaderboard`, 15 min) are edge-cached. They contain public data only.
 - Anonymous page-view counts use [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), which is cookieless and never sees an address.
 - PQXposed never asks you to connect a wallet or sign anything.
 

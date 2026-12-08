@@ -279,3 +279,5 @@ a{color:var(--hot)}
 .seg .cg{width:16px;height:16px;margin-right:2px;vertical-align:-3px}
 .sc-glyph{width:64px;height:64px;border-radius:16px;background:#fff;display:grid;place-items:center;box-shadow:0 8px 20px -8px rgba(0,0,0,.4)}
 .sc-glyph img{width:40px;height:40px;object-fit:contain}
+.more{margin:10px 0}.more summary{cursor:pointer;font-weight:700;color:var(--hot)}.more[open] summary{margin-bottom:8px}
+#how .more summary{font-size:clamp(20px,2.4vw,26px);color:var(--ink)}

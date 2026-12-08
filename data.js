@@ -44,19 +44,19 @@ export const SOURCES = [
 
 export const PLAYBOOK = {
   BTC: [
-    'Move coins to a brand-new P2WPKH address (starts with bc1q) that has never sent anything.',
-    'Spend the whole balance at once and send change to another fresh address. Never reuse an address.',
-    'Taproot (bc1p) is not safe for long-term storage: the address itself contains your public key.',
-    'Watch BIP-360 (P2MR, a quantum-resistant output type). When it activates, move there.',
+    'Move to a fresh bc1q address that has never sent.',
+    'Spend everything at once. Never reuse an address.',
+    'Avoid Taproot (bc1p) for savings: it shows your key.',
+    'Move to BIP-360 once it activates.',
   ],
   ETH: [
-    'Any account that has sent a transaction has shown its key. Holding in a fresh, never-used address keeps it hidden.',
-    'Move long-term holdings to a new address and only send from it when you must, ideally emptying it in one go.',
-    'Smart-contract wallets with swappable signers can adopt post-quantum signatures once the roadmap ships them.',
+    'Hold savings in a fresh address that has never sent.',
+    'Send from it rarely, and empty it in one go.',
+    'Smart wallets can switch to PQ signatures later.',
   ],
   SOL: [
-    'Every normal Solana address is its public key, so you cannot hide it by not transacting.',
-    'Store long-term SOL in a Winternitz vault: hash-based one-time signatures, with a new key after every withdrawal.',
-    'Follow Anza and Firedancer work on Falcon signatures; it is a contingency plan with no dates yet.',
+    'Your address is your key. Not sending won\'t hide it.',
+    'Keep savings in a Winternitz vault (hash-based keys).',
+    'Watch Anza\'s Falcon signature plan. No dates yet.',
   ],
 };

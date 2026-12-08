@@ -81,23 +81,24 @@ const lbl = (v, size = 'm') => v === 'Xposed' ? `<img class="stamp stamp-${size}
 function verdictOf(res) {
   if (res.exposed === true) return ['Xposed', 'hotc', 'Your public key is on chain.'];
   if (res.exposed === false) return res.r.st === 'safe' || res.contract ? ['No private key', 'okc', 'Nothing here for a quantum computer to crack.'] : ['Hidden for now', 'okc', 'Your key is still behind a hash.'];
-  return ['Couldn\'t confirm', 'midc', 'We couldn\'t reach the chain, so we can\'t tell whether this address has spent.'];
+  return ['Couldn\'t confirm', 'midc', 'Couldn\'t reach the chain.'];
 }
 function renderResult() {
   const res = current, { r } = res, [v, cls, line] = verdictOf(res), u = usdOf(res);
   const hot = res.exposed === true;
   const sat = STATS.satoshi * price.BTC;
   const rank = u > 0 ? whaleRows.filter(w => w.exposed && usdOf(w) > u).length + 2 : null; // +1 for Satoshi row
-  const vs = hot && u > 0 ? `Satoshi's ~1.1M BTC (${money(sat)}) is ${num(sat / u)}× your exposure.${whaleRows.length ? ` You'd sit at #${rank} on our exposed-whale leaderboard.` : ''}`
-    : hot ? `You share the risk with Satoshi's ~1.1M BTC (${money(sat)}), just with an empty wallet.` : `Unlike Satoshi's ~1.1M BTC (${money(sat)}), your key isn't on display.`;
+  const vs = hot && u > 0 ? `Satoshi has ${num(sat / u)}× more at risk.${whaleRows.length ? ` You'd rank #${rank} on our leaderboard.` : ''}`
+    : hot ? `Same risk as Satoshi, just an empty wallet.` : `Unlike Satoshi's coins, your key isn't showing.`;
   $('out').innerHTML = `<span class="tag ${cls}">${esc(r.chain)} · ${esc(r.type)}</span>
-  <div class="verdict ${cls}">${lbl(v, 'l')}</div><p>${line} ${esc(r.why)}</p>
+  <div class="verdict ${cls}">${lbl(v, 'l')}</div><p>${line}</p>
   ${res.note ? `<p><b>${esc(res.note)}</b></p>` : ''}
   ${res.fail ? `<p class="err">Live lookup failed (${esc(res.fail)}). Showing what the address format alone tells us.</p>` : ''}
   <div class="chain"><div><b>Private key</b>secret</div><div class="${hot ? 'brk' : 'safe'}"><b>${hot ? 'Breakable' : 'Out of reach'}</b>${hot ? "Shor's algorithm" : 'nothing to attack'}</div><div class="${hot ? 'brk' : ''}"><b>Public key</b>${hot ? 'visible on chain' : 'not visible'}</div></div>
   <div class="figs"><div><b>${res.bal == null ? '–' : num(res.bal, 4) + ' ' + r.chain}</b>balance now</div><div class="${hot ? 'hot' : ''}"><b>${hot ? money(u) : '$0'}</b>at risk on Q-day</div><div class="${hot ? 'hot' : ''}" id="timer"><b>–</b>key exposed for</div></div>
   <p>${esc(vs)}</p>
-  <h3>Get safe</h3><ol class="steps">${PLAYBOOK[r.chain].map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+  <details class="more"><summary>Why</summary><p>${esc(r.why)}</p></details>
+  <details class="more"><summary>How to get safe</summary><ol class="steps">${PLAYBOOK[r.chain].map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>
   <p class="src">${res.live ? `Live from ${esc(api.SOURCES[r.chain])}` : 'Offline check'} · <a href="${esc(EXPLORER[r.chain](res.a))}" target="_blank" rel="noopener">View in explorer</a></p>`;
 }
 function renderTimer() {
@@ -119,7 +120,7 @@ function renderClock() {
   const d = Math.ceil((new Date(qYear, 0, 1) - Date.now()) / 864e5);
   $('clock').innerHTML = `<h3>Q-day clock</h3><label for="qy">If Q-day lands on Jan 1, <span id="qyv">${qYear}</span></label>
   <input type="range" id="qy" min="2028" max="2040" value="${qYear}">
-  <div class="big ${u ? 'hotc' : ''}">${num(d)} days</div><p>left to move ${u ? `<b>${money(u)}</b> out of reach` : 'anything you hold to a safe address'}.</p>
+  <div class="big ${u ? 'hotc' : ''}">${num(d)} days</div><p>to move ${u ? `<b>${money(u)}</b>` : 'your funds'} to safety.</p>
   <ul class="marks">${QDAY_MARKS.map(m => `<li${m.y <= qYear ? ' style="color:var(--ink)"' : ''}>${esc(m.t)}</li>`).join('')}</ul>`;
   $('qy').oninput = e => { qYear = +e.target.value; renderClock(); $('qy').focus(); };
 }
@@ -129,15 +130,15 @@ let bipYear = 2027;
 function renderBip() {
   const res = current;
   if (res.chain !== 'BTC') {
-    $('bip').innerHTML = `<h3>Freeze deadline</h3><p>Bitcoin's BIP-361 draft would freeze old-style coins on a schedule. ${res.chain === 'SOL' ? 'Solana' : 'Ethereum'} has no freeze plan, which also means no forced deadline: exposed funds simply stay exposed until you move them.</p>`;
+    $('bip').innerHTML = `<h3>Freeze deadline</h3><p>${res.chain === 'SOL' ? 'Solana' : 'Ethereum'} has no freeze plan. Exposed funds stay exposed until you move them.</p>`;
     return;
   }
   const a = bipYear + 3, b = bipYear + 5, u = usdOf(res);
   $('bip').innerHTML = `<h3>BIP-361 freeze simulator</h3><label for="by">If BIP-361 activates in</label>
   <select id="by">${[2027, 2028, 2029, 2030, 2031].map(y => `<option${y === bipYear ? ' selected' : ''}>${y}</option>`).join('')}</select>
-  <p style="margin-top:12px"><b>${a}:</b> sending to quantum-vulnerable addresses stops.</p>
-  <p><b class="hotc">${b}:</b> old signatures stop working. ${u ? `Your <b>${money(u)}</b>` : 'Coins here'} would be frozen unless moved to a quantum-resistant (BIP-360) address first. A later zero-knowledge recovery path is proposed.</p>
-  <p class="src">BIP-361 is a draft (Apr 2026), not adopted. Phases are about 3 and 5 years after activation.</p>`;
+  <p style="margin-top:12px"><b>${a}:</b> no more sends to vulnerable addresses.</p>
+  <p><b class="hotc">${b}:</b> ${u ? `your <b>${money(u)}</b>` : 'coins here'} freeze unless moved to BIP-360.</p>
+  <p class="src">BIP-361 is a draft, not adopted.</p>`;
   $('by').onchange = e => { bipYear = +e.target.value; renderBip(); };
 }
 
@@ -166,9 +167,9 @@ function renderBadge() {
   const res = current, [t, cls] = tier(res);
   const text = res.exposed ? `My ${res.chain} wallet is "${t}" on PQXposed: ${money(usdOf(res))} with its public key already on chain, waiting for Q-day. Check yours:` : `My ${res.chain} wallet is "${t}" on PQXposed. Is yours exposed to quantum computers?`;
   $('badge').innerHTML = `<h3>Share your tier: <span class="${cls}">${lbl(t)}</span></h3><canvas id="cv" width="1200" height="630" aria-label="Share badge"></canvas>
-  <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="sa" ${showAddr ? 'checked' : ''} style="width:20px;height:20px"> Show a shortened address on the badge</label>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="sa" ${showAddr ? 'checked' : ''} style="width:20px;height:20px"> Show short address</label>
   <div class="row"><button id="dl">Download PNG</button><a class="btn ghost" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin + location.pathname)}">Post on X</a></div>
-  <p class="src">Attach the PNG to your post. Your address is hidden unless you tick the box.</p>`;
+  <p class="src">Address hidden unless ticked.</p>`;
   const cv = $('cv');
   Promise.all([document.fonts.ready, LOGO.decode().catch(() => {}), STAMP.decode().catch(() => {})]).then(() => drawBadge(cv));
   $('sa').onchange = e => { showAddr = e.target.checked; drawBadge(cv); };
@@ -315,15 +316,15 @@ async function loadWhales() {
 
 /* ---------- per-chain playbooks ---------- */
 const CHAINS = [
-  { k: 'BTC', cls: 'btc', n: 'Bitcoin', model: 'Hash hides the key until you spend. Taproot and P2PK show it always.', urg: 2, ex: '34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo' },
-  { k: 'ETH', cls: 'eth', n: 'Ethereum', model: 'Hidden until your first sent transaction, then public forever.', urg: 2, ex: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' },
-  { k: 'SOL', cls: 'sol', n: 'Solana', model: 'The address is the public key. Every wallet is exposed from day one.', urg: 3, ex: 'GvGJW9XEV9eAtQEXNdxYsRhudXptNpScjU2QuFdZE4r5' },
+  { k: 'BTC', cls: 'btc', n: 'Bitcoin', model: 'Hidden until you spend. Taproot shows it always.', urg: 2, ex: '34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo' },
+  { k: 'ETH', cls: 'eth', n: 'Ethereum', model: 'Hidden until your first send.', urg: 2, ex: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' },
+  { k: 'SOL', cls: 'sol', n: 'Solana', model: 'Address = public key. Exposed from day one.', urg: 3, ex: 'GvGJW9XEV9eAtQEXNdxYsRhudXptNpScjU2QuFdZE4r5' },
 ];
 $('playbook').innerHTML = CHAINS.map(c => `<article class="sc ${c.cls}"><div class="sc-head"><div class="sc-glyph"><img src="chains/${c.cls}.svg" alt="" width="40" height="40"></div><h3>${c.n}</h3><p>${esc(c.model)}</p>
   <div class="urg">Urgency ${[1, 2, 3].map(i => `<i class="${i <= c.urg ? 'on' : ''}"></i>`).join('')} ${['', 'low', 'medium', 'high'][c.urg]}</div></div>
   <div class="sc-body"><div class="sc-prog" data-c="${c.k}">0 of ${PLAYBOOK[c.k].length} done</div>
   <ul class="todo">${PLAYBOOK[c.k].map(s => `<li><label><input type="checkbox" data-c="${c.k}"><span>${esc(s)}</span></label></li>`).join('')}</ul>
-  <a class="btn cta-ghost" href="#check" data-try="${c.ex}">Check a ${c.n} address</a></div></article>`).join('');
+  <a class="btn cta-ghost" href="#check" data-try="${c.ex}">Check ${c.k} address</a></div></article>`).join('');
 $('playbook').addEventListener('change', e => { const c = e.target.dataset.c; if (!c) return; const all = $('playbook').querySelectorAll(`input[data-c="${c}"]`); $('playbook').querySelector(`.sc-prog[data-c="${c}"]`).textContent = `${[...all].filter(x => x.checked).length} of ${all.length} done`; });
 $('playbook').addEventListener('click', e => { const a = e.target.closest('[data-try]'); if (!a) return; $('addr').value = ''; $('addr').placeholder = `e.g. ${a.dataset.try}`; detect(''); setTimeout(() => $('addr').focus(), 400); });
 

@@ -281,3 +281,17 @@ a{color:var(--hot)}
 .sc-glyph img{width:40px;height:40px;object-fit:contain}
 .more{margin:10px 0}.more summary{cursor:pointer;font-weight:700;color:var(--hot)}.more[open] summary{margin-bottom:8px}
 #how .more summary{font-size:clamp(20px,2.4vw,26px);color:var(--ink)}
+/* share card */
+#badge{display:flex;flex-direction:column}
+.share-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.share-head h3{margin:0}
+.share-tier{font-weight:800;font-size:15px}.share-tier .stamp{width:84px}
+.switch{display:flex;align-items:center;gap:10px;font-weight:400;margin:6px 0 0;cursor:pointer;min-height:44px}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.sw{flex:none;width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch input:checked+.sw{background:var(--hot)}.switch input:checked+.sw::after{transform:translateX(16px)}
+.switch input:focus-visible+.sw{outline:3px solid var(--hot);outline-offset:2px}
+.share-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:8px}
+.share-actions>*{width:100%;justify-content:center;white-space:nowrap}
+.share-x{background:#000;border-color:#000;color:#fff}
+.share-note{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);line-height:1.45}

@@ -146,7 +146,7 @@ function renderBip() {
 let showAddr = false;
 function drawBadge(cv) {
   const res = current, [t] = tier(res), x = cv.getContext('2d'), W = 1200, H = 630;
-  const hot = res.exposed === true, pink = '#d6127e', ink = '#13242e';
+  const hot = res.exposed === true, pink = '#d6127e', ink = '#0b1230';
   x.fillStyle = ink; x.fillRect(0, 0, W, H);
   x.strokeStyle = 'rgba(214,138,79,.35)'; x.lineWidth = 2;
   for (let i = 1; i < 16; i++) { x.beginPath(); x.arc(1080, 120, i * 46, 0, Math.PI * 2); x.stroke(); }
@@ -166,10 +166,11 @@ function drawBadge(cv) {
 function renderBadge() {
   const res = current, [t, cls] = tier(res);
   const text = res.exposed ? `My ${res.chain} wallet is "${t}" on PQXposed: ${money(usdOf(res))} with its public key already on chain, waiting for Q-day. Check yours:` : `My ${res.chain} wallet is "${t}" on PQXposed. Is yours exposed to quantum computers?`;
-  $('badge').innerHTML = `<h3>Share your tier: <span class="${cls}">${lbl(t)}</span></h3><canvas id="cv" width="1200" height="630" aria-label="Share badge"></canvas>
-  <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="sa" ${showAddr ? 'checked' : ''} style="width:20px;height:20px"> Show short address</label>
-  <div class="row"><button id="dl">Download PNG</button><a class="btn ghost" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin + location.pathname)}">Post on X</a></div>
-  <p class="src">Address hidden unless ticked.</p>`;
+  $('badge').innerHTML = `<div class="share-head"><h3>Share your tier</h3><span class="share-tier ${cls}">${lbl(t)}</span></div>
+  <canvas id="cv" width="1200" height="630" aria-label="Share badge"></canvas>
+  <label class="switch"><input type="checkbox" id="sa" ${showAddr ? 'checked' : ''}><span class="sw" aria-hidden="true"></span>Show short address</label>
+  <div class="share-actions"><button id="dl" class="cta">Download PNG</button><a class="btn share-x" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin + location.pathname)}">Post on 𝕏</a></div>
+  <p class="share-note">Your address stays hidden unless you switch it on.</p>`;
   const cv = $('cv');
   Promise.all([document.fonts.ready, LOGO.decode().catch(() => {}), STAMP.decode().catch(() => {})]).then(() => drawBadge(cv));
   $('sa').onchange = e => { showAddr = e.target.checked; drawBadge(cv); };
@@ -401,3 +402,7 @@ $('srcOpen').onclick = openSources;
 $('srcClose').onclick = () => srcModal.close();
 srcModal.onclick = e => { if (e.target === srcModal) srcModal.close(); };
 if (location.hash === '#sources') openSources();
+
+/* open the collapsed "How each chain leaks a key" when linked to */
+const openHow = () => { if (location.hash === '#how') { const d = document.querySelector('#how details'); if (d) d.open = true; } };
+addEventListener('hashchange', openHow); openHow();

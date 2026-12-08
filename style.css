@@ -1,0 +1,79 @@
+/* VOICE: clinical risk survey, plain verdicts, numbers first.
+   IDEA: a survey map of the chain; exposed keys are marked hazards on the terrain.
+   PICTURE: the checker with a large verdict and a key-chain diagram; a hero ticker of exposed value.
+   COLOUR and TYPE: land ground, sea bands, contour brown, magenta for exposed; Overpass.
+   LAYOUT: sticky nav, ticker, checker with tool panels, portfolio, leaderboard, playbook, how it works. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e6efe9);--sea:light-dark(#bfe3ee,#123341);--con:light-dark(#a8551b,#d68a4f);--hot:light-dark(#d6127e,#ff4fa8);--ok:light-dark(#1f6f4a,#5fd39a);--mid:light-dark(#a06c00,#f0b93a);--card:light-dark(#ffffff,#132a35);--line:light-dark(#d9d6c4,#24414e);--mute:light-dark(#51636b,#9fb3ba)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important}}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:0 max(5vw,16px)}
+.nrow{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:space-between;min-height:56px}
+.logo{font-weight:800;color:var(--ink);text-decoration:none}
+.links{display:flex;flex-wrap:wrap;gap:2px 14px}.links a{color:var(--ink);text-decoration:none;font-size:15px;padding:6px 0}.links a:hover{color:var(--hot)}
+.hero{background:var(--ink);color:var(--bg);background-image:repeating-radial-gradient(circle at 92% 20%,transparent 0 38px,color-mix(in srgb,var(--con) 40%,transparent) 38px 39px)}
+.hero .hint{color:color-mix(in srgb,var(--bg) 70%,var(--ink))}
+.kick{margin:0;font-weight:600;font-size:17px}
+.tick{font-weight:800;font-size:clamp(52px,10vw,120px);line-height:1;color:var(--hot);margin:6px 0 18px;white-space:nowrap}
+.tsub{font-size:.32em;color:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;max-width:1000px}
+.stats b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.15}
+.meter{margin-top:26px;max-width:760px}.mlab{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:15px}
+.mt{height:14px;border-radius:7px;background:color-mix(in srgb,var(--bg) 18%,transparent);margin-top:6px;overflow:hidden}.mf{height:100%;background:var(--hot)}
+h1{font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+h2{font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h3{margin:0 0 8px;font-size:19px}
+p{max-width:70ch;margin:0 0 12px}
+.lead{font-size:17px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;margin-top:22px;align-items:start}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:24px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 8px 24px -16px rgba(0,0,0,.35)}
+label{font-weight:600;display:block;margin-bottom:6px}
+textarea,input[type=text],select{width:100%;font:500 16px/1.4 "Overpass Mono",ui-monospace,monospace;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{resize:vertical;min-height:84px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button,.btn{font:600 16px Overpass,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+button:disabled{opacity:.5;cursor:wait}
+.ghost{background:transparent;color:var(--ink);border-color:var(--line);font-size:14px;padding:0 12px}
+.hint{font-size:14px;color:var(--mute);margin-top:8px}
+.verdict{font-weight:800;font-size:clamp(34px,5vw,52px);line-height:1.05;margin:6px 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid currentColor}
+.hotc{color:var(--hot)}.okc{color:var(--ok)}.midc{color:var(--mid)}
+.chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0;text-align:center;font-size:13px}
+.chain div{padding:10px 6px;border:2px solid var(--line)}
+.chain div:first-child{border-radius:10px 0 0 10px}.chain div:last-child{border-radius:0 10px 10px 0}
+.chain b{display:block;font-size:15px}
+.chain .brk{border-color:var(--hot);background:color-mix(in srgb,var(--hot) 10%,transparent)}
+.chain .safe{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
+.figs div{border-top:2px solid var(--line);padding-top:8px;font-size:14px;color:var(--mute)}
+.figs b{display:block;font-size:clamp(20px,2.6vw,28px);color:var(--ink);line-height:1.2;white-space:nowrap}
+.figs .hot b{color:var(--hot)}
+.src{font-size:13px;color:var(--mute)}
+.steps{margin:8px 0 0;padding-left:20px}.steps li{margin-bottom:6px}
+.empty{color:var(--mute);font-size:17px;padding:30px 0}
+.err{color:var(--mid);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--hot);height:44px}
+.big{font-weight:800;font-size:clamp(28px,3.4vw,40px);line-height:1.1;white-space:nowrap}
+.marks{font-size:13px;color:var(--mute);margin:6px 0 0;padding-left:18px}
+canvas{width:100%;height:auto;border-radius:10px;display:block;margin:10px 0}
+.sea{background:var(--sea)}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:800}.r{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+td code,.mono{font-family:"Overpass Mono",monospace;font-size:13px;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:16px}
+.trust li{margin-bottom:6px;max-width:75ch}
+.legend{font-size:14px;color:var(--mute);border-top:2px solid var(--con)}
+.legend li{margin-bottom:4px}
+a{color:var(--hot)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#out>*{animation:pop .35s ease-out}
+@media(max-width:980px){.tools{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.grid,.cols,.stats{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600}.links{display:none}}

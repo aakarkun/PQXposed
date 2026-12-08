@@ -33,7 +33,7 @@ Solana PDAs are detected with a real Ed25519 point-decompression check, in the b
 ## Privacy
 
 Static site, no backend, no analytics. Your browser talks directly to:
-`mempool.space`, `ethereum-rpc.publicnode.com`, `eth.blockscout.com`, `solana-rpc.publicnode.com` and `api.coingecko.com`. Those services see your IP and the address, as any block explorer would. PQXposed never asks you to connect a wallet or sign anything.
+`mempool.space`, `ethereum-rpc.publicnode.com`, `eth.blockscout.com`, `solana-rpc.publicnode.com` and `api.coingecko.com`. Only the first four receive your address. The page also loads Google Fonts and the repo's star count from `api.github.com`. Those services see your IP and the address, as any block explorer would. PQXposed never asks you to connect a wallet or sign anything.
 
 ## Run locally
 

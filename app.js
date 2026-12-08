@@ -203,20 +203,36 @@ $('addr').addEventListener('input', e => { clearTimeout(detT); detT = setTimeout
 
 /* ---------- portfolio scan ---------- */
 let pfRows = [], pfTab = 'all';
-const pfList = () => [...new Set($('multi').value.split(/[\s,]+/).map(s => s.trim()).filter(Boolean))];
+let pfAddrs = [];
+const split = v => v.split(/[\s,]+/).map(x => x.trim()).filter(Boolean);
+const pfList = () => [...new Set([...pfAddrs, ...split($('multi').value)])];
 async function drawChips() {
-  const list = pfList();
+  const list = pfAddrs;
   $('pfCount').textContent = `${Math.min(list.length, 20)} / 20${list.length > 20 ? ' (extra ignored)' : ''}`;
   const cls = await Promise.all(list.slice(0, 20).map(classify));
   $('chips').innerHTML = list.slice(0, 20).map((a, i) => { const r = cls[i];
-    return r && !r.err ? `<span class="chip">${cg(r.chain)}${esc(short(a))}<button type="button" data-a="${esc(a)}" aria-label="Remove">×</button></span>`
-      : `<span class="chip bad" title="${esc(r ? r.err : '')}">⚠ ${esc(short(a))}<button type="button" data-a="${esc(a)}" aria-label="Remove">×</button></span>`; }).join('');
+    return r && !r.err ? `<span class="chip">${cg(r.chain)}${esc(short(a))}<button type="button" data-a="${esc(a)}" aria-label="Remove ${esc(a)}">×</button></span>`
+      : `<span class="chip bad" title="${esc(r ? r.err : '')}">⚠ ${esc(short(a))}<button type="button" data-a="${esc(a)}" aria-label="Remove ${esc(a)}">×</button></span>`; }).join('');
+  $('multi').placeholder = list.length ? 'Add another address' : 'Paste addresses separated by new lines, spaces or commas';
 }
-$('multi').addEventListener('input', drawChips);
-$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('multi').value = pfList().filter(a => a !== b.dataset.a).join('\n'); drawChips(); };
-$('pfSample').onclick = () => { $('multi').value = ['bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr', '34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', '0x00000000219ab540356cBB839Cbe05303d7705Fa', 'GvGJW9XEV9eAtQEXNdxYsRhudXptNpScjU2QuFdZE4r5'].join('\n'); drawChips(); };
-$('pfClear').onclick = () => { $('multi').value = ''; pfRows = []; drawChips(); $('scanOut').innerHTML = '<div class="pf-empty"><div class="score-ring" style="--p:0"><span>–</span></div><p><b>Your exposure score appears here.</b></p></div>'; };
+// Turn finished tokens into chips as you type or paste; keep the last unfinished one in the box.
+function takeTokens(all) {
+  const v = $('multi').value, parts = split(v);
+  const done = all || /[\s,]$/.test(v) ? parts : parts.slice(0, -1);
+  if (!done.length) return;
+  pfAddrs = [...new Set([...pfAddrs, ...done])];
+  $('multi').value = all || /[\s,]$/.test(v) ? '' : parts[parts.length - 1];
+  drawChips();
+}
+$('multi').addEventListener('input', () => takeTokens(false));
+$('multi').addEventListener('blur', () => takeTokens(true));
+$('multi').addEventListener('keydown', e => { if (e.key === 'Backspace' && !$('multi').value && pfAddrs.length) { pfAddrs.pop(); drawChips(); } });
+$('chipbox').onclick = e => { if (e.target === $('chipbox') || e.target === $('chips')) $('multi').focus(); };
+$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; pfAddrs = pfAddrs.filter(a => a !== b.dataset.a); drawChips(); };
+$('pfSample').onclick = () => { pfAddrs = ['bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr', '34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', '0x00000000219ab540356cBB839Cbe05303d7705Fa', 'GvGJW9XEV9eAtQEXNdxYsRhudXptNpScjU2QuFdZE4r5']; $('multi').value = ''; drawChips(); };
+$('pfClear').onclick = () => { $('multi').value = ''; pfAddrs = []; pfRows = []; drawChips(); $('scanOut').innerHTML = '<div class="pf-empty"><div class="score-ring" style="--p:0"><span>–</span></div><p><b>Your exposure score appears here.</b></p></div>'; };
 async function scan() {
+  takeTokens(true);
   const list = pfList().slice(0, 20);
   if (!list.length) { $('multi').focus(); return; }
   $('scan').disabled = true; $('prog').hidden = false; pfRows = []; pfTab = 'all';

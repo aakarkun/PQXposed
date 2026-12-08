@@ -146,22 +146,22 @@ function renderBip() {
 let showAddr = false;
 function drawBadge(cv) {
   const res = current, [t] = tier(res), x = cv.getContext('2d'), W = 1200, H = 630;
-  const hot = res.exposed === true, pink = '#d6127e', ink = '#0b1230';
+  const hot = res.exposed === true, pink = '#FF2D8A', ink = '#0A0B10';
   x.fillStyle = ink; x.fillRect(0, 0, W, H);
-  x.strokeStyle = 'rgba(214,138,79,.35)'; x.lineWidth = 2;
+  x.strokeStyle = 'rgba(255,45,138,.22)'; x.lineWidth = 2;
   for (let i = 1; i < 16; i++) { x.beginPath(); x.arc(1080, 120, i * 46, 0, Math.PI * 2); x.stroke(); }
   // official logo, as-is, on a white chip
   const lh = 64, lw = lh * LOGO.naturalWidth / (LOGO.naturalHeight || 1);
   x.fillStyle = '#fff'; x.beginPath(); x.roundRect(56, 44, lw + 28, lh + 20, 14); x.fill();
   if (LOGO.complete && LOGO.naturalWidth) x.drawImage(LOGO, 70, 54, lw, lh);
-  x.font = '600 30px Overpass, sans-serif'; x.fillStyle = '#9fb3ba';
+  x.font = '600 30px Overpass, sans-serif'; x.fillStyle = '#8A8FA8';
   x.fillText(`My ${res.chain} wallet${showAddr ? ' ' + short(res.a) : ''} is`, 70, 230);
   if (t === 'Xposed' && STAMP.complete && STAMP.naturalWidth) x.drawImage(STAMP, 58, 248, 150 * STAMP.naturalWidth / STAMP.naturalHeight, 150);
-  else { x.fillStyle = hot ? '#ff4fa8' : '#5fd39a'; x.font = '800 120px Overpass, sans-serif'; x.fillText(t, 66, 360); }
-  x.fillStyle = '#e6efe9'; x.font = '600 38px Overpass, sans-serif';
+  else { x.fillStyle = hot ? '#FF2D8A' : '#22D3A6'; x.font = '800 120px Overpass, sans-serif'; x.fillText(t, 66, 360); }
+  x.fillStyle = '#F5F6FA'; x.font = '600 38px Overpass, sans-serif';
   const s = current.since, d = s && s.t ? `${s.atLeast ? '' : ''}key public for ${num(days(s.t))} days` : hot ? 'public key on chain' : 'public key still hidden';
   x.fillText(hot ? `${money(usdOf(res))} at risk on Q-day · ${d}` : d, 70, 450);
-  x.fillStyle = '#9fb3ba'; x.font = '500 28px Overpass, sans-serif'; x.fillText('Check yours: is your crypto exposed to quantum computers?', 70, 560);
+  x.fillStyle = '#8A8FA8'; x.font = '500 28px Overpass, sans-serif'; x.fillText('Check yours: is your crypto exposed to quantum computers?', 70, 560);
 }
 function renderBadge() {
   const res = current, [t, cls] = tier(res);
@@ -277,12 +277,14 @@ function drawScan() {
 
 /* ---------- live whale leaderboard ---------- */
 const lb = { q: '', chain: 'ALL', status: 'ALL', sort: 'risk', dir: -1 };
+let lbAt = null;
 const SAT = { name: 'Satoshi (est., early P2PK)', chain: 'BTC', bal: STATS.satoshi, exposed: true, static: true, r: { st: 'hot', type: 'P2PK' } };
 function drawWhales() {
   const all = [SAT, ...whaleRows];
   const xs = all.filter(w => !w.err && w.exposed);
   const xUsd = xs.reduce((s, w) => s + usdOf(w), 0), top = Math.max(1, ...xs.map(usdOf));
-  $('lbSum').innerHTML = `<div class="hot"><b>${money(xUsd)}</b>Xposed on this board</div><div><b>${xs.length} / ${all.length}</b>wallets Xposed</div><div><b>${all.filter(w => !w.err && w.exposed === false).length}</b>still hidden or keyless</div><div><b>${whaleRows.length < WHALES.length ? 'Loading…' : 'Live'}</b>read from chain</div>`;
+  $('lbSum').innerHTML = `<div class="hot"><b>${money(xUsd)}</b>Xposed on this board</div><div><b>${xs.length} / ${all.length}</b>wallets Xposed</div><div><b>${all.filter(w => !w.err && w.exposed === false).length}</b>still hidden or keyless</div><div><b>${whaleRows.length < WHALES.length ? 'Loading…' : lbAt ? lbAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '–'}</b>last updated <button type="button" class="lb-refresh" id="lbRefresh" ${whaleRows.length < WHALES.length ? 'disabled' : ''}>↻ Refresh</button></div>`;
+  $('lbRefresh').onclick = loadWhales;
   const key = { risk: w => w.exposed && !w.err ? usdOf(w) : -1, bal: w => usdOf(w), name: w => w.name.toLowerCase() }[lb.sort];
   const q = lb.q.toLowerCase();
   const rows = all.slice().sort((p, o) => (key(p) > key(o) ? 1 : key(p) < key(o) ? -1 : 0) * lb.dir)
@@ -303,7 +305,7 @@ document.querySelectorAll('.sort').forEach(b => b.onclick = () => {
 });
 $('wb').onclick = e => { const b = e.target.closest('.copy-a'); if (!b) return; navigator.clipboard?.writeText(b.dataset.a).then(() => { b.textContent = 'copied'; setTimeout(() => b.textContent = 'copy', 1200); }); };
 async function loadWhales() {
-  whaleRows = [];
+  whaleRows = []; lbAt = null;
   drawWhales();
   for (let i = 0; i < WHALES.length; i += 3) {
     const got = await Promise.all(WHALES.slice(i, i + 3).map(async w => {
@@ -312,6 +314,9 @@ async function loadWhales() {
     }));
     whaleRows.push(...got); drawWhales();
   }
+  lbAt = new Date();
+  $('lbSrc').firstChild.textContent = `Balances read live from ${[...new Set(WHALES.map(w => api.SOURCES[w.chain]))].join(', ')} at ${lbAt.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Labels from public explorer tags. Satoshi's row is an estimate. Missing a wallet? `;
+  drawWhales();
   if (current) renderResult(), renderTimer();
 }
 

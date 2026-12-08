@@ -1,21 +1,27 @@
 <p align="center"><img src="logo.png" alt="PQXposed" width="420"></p>
 
-# PQXposed
+<p align="center"><b>Is your crypto already Xposed to quantum computers?</b><br>
+Check any Bitcoin, Ethereum or Solana address. Open source, runs in your browser, stores nothing.</p>
 
-**Is your crypto already exposed to quantum computers?** Paste a Solana, Bitcoin or Ethereum address and PQXposed tells you whether its public key is already on chain, how long it has been exposed, and how much would be at risk on Q-day.
+<p align="center">
+<a href="https://pqxposed.vercel.app"><b>pqxposed.vercel.app</b></a> ·
+<a href="#contributing">Contribute</a> ·
+<a href="https://github.com/meemimos/pqxposed/issues?q=is%3Aopen+label%3A%22good+first+issue%22">Good first issues</a>
+</p>
 
-A large enough quantum computer running Shor's algorithm can turn a public key into its private key. Your key is safe only while nobody has seen it.
+<p align="center"><img src="docs/screenshots/demo.gif" alt="PQXposed demo: scan an address, scan a portfolio, filter the leaderboard" width="800"></p>
+
+A large enough quantum computer running Shor's algorithm turns a public key into its private key. Your coins are safe only while nobody has seen that key. PQXposed tells you whether yours is already on chain, since when, and how much is at risk.
 
 ## Features
 
-- **Live exposure check** for SOL, BTC and ETH, straight from public RPCs and explorers
-- **Naked-key timer**: how many days your key has been public
-- **Q-day clock**: drag the year and see how long you have to move funds
-- **BIP-361 freeze simulator**: when legacy BTC would be frozen under the draft proposal
-- **You vs. Satoshi** and a **live leaderboard** of the biggest exposed exchange and whale wallets
-- **Portfolio scan**: up to 20 addresses, one combined number
-- **Share badges**: Quantum Ready, Xposed (shown as a stamp), Sitting Duck or Satoshi-tier, with your address hidden by default
-- **Get-safe playbook** for each chain
+- **Address check** for BTC, ETH and SOL, live from public chain APIs
+- **Key scanner** that detects the chain and address type as you type
+- **Portfolio scan**: up to 20 addresses, one exposure score, CSV export
+- **Live leaderboard** of the biggest exposed exchange and whale wallets, with filters
+- **Q-day clock**, **BIP-361 freeze simulator** and **share badges**
+- **Get-safe playbook** per chain
+- **Live BTC, ETH, SOL prices** with 24h change
 
 ## How exposure is decided
 
@@ -28,25 +34,46 @@ A large enough quantum computer running Shor's algorithm can turn a public key i
 | Ethereum account | After the first sent transaction |
 | Ethereum contract | No private key |
 
-Solana PDAs are detected with a real Ed25519 point-decompression check, in the browser.
-
 ## Privacy
 
-Static site, no backend, no analytics. Your browser talks directly to:
-`mempool.space`, `ethereum-rpc.publicnode.com`, `eth.blockscout.com`, `solana-rpc.publicnode.com` and `api.coingecko.com`. Only the first four receive your address. The page also loads Google Fonts and the repo's star count from `api.github.com`. Those services see your IP and the address, as any block explorer would. PQXposed never asks you to connect a wallet or sign anything.
+Static site. No backend, no database, no accounts, no cookies.
+
+- Your address goes only from your browser to `mempool.space`, `ethereum-rpc.publicnode.com`, `eth.blockscout.com` and `solana-rpc.publicnode.com`.
+- Prices come from `api.coingecko.com`, the star count from `api.github.com`, fonts from Google Fonts. None of them receive your address.
+- Anonymous page-view counts use [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), which is cookieless and never sees an address.
+- PQXposed never asks you to connect a wallet or sign anything.
 
 ## Run locally
 
 ```sh
-python3 -m http.server 8000
+git clone https://github.com/meemimos/pqxposed
+cd pqxposed && python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-No build step. Plain HTML, CSS and ES modules: `core.js` (offline classification), `api.js` (live lookups), `data.js` (sources, leaderboard, playbook), `app.js` (UI).
+No build step. Plain HTML, CSS and ES modules:
+
+| File | What it does |
+|---|---|
+| `core.js` | Offline address classification (base58check, bech32/bech32m, Ed25519 on-curve check) |
+| `api.js` | Live lookups and prices |
+| `data.js` | Leaderboard wallets, playbooks, sources |
+| `app.js` | UI |
+
+## Contributing
+
+PRs welcome. Good places to start:
+
+- **Add a chain**: extend `classify()` in `core.js` and add an API in `api.js`
+- **Add a whale**: one line in `WHALES` in `data.js`
+- **Audit the detection**: review `core.js` and add test vectors
+- **Improve playbooks or translations**
+
+See the [good first issues](https://github.com/meemimos/pqxposed/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
 
 ## Sources
 
-Glassnode, Project Eleven, CoinShares, BIP-360/361 drafts, Solana and Ethereum quantum roadmaps. Full links in the site footer and in `data.js`.
+Glassnode, Project Eleven, CoinShares, BIP-360/361 drafts, Solana and Ethereum quantum roadmaps. Full links are in the site's "Sources and methodology" pop-up and in `data.js`. Chain logos are the official marks from the Bitcoin Core, ethereum.org and Solana Foundation repositories.
 
 Not financial advice. Nobody can break a 256-bit elliptic-curve key today; the largest broken on quantum hardware so far is 15 bits (Q-Day Prize, April 2026).
 

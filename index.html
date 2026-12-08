@@ -3,18 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PQXposed: is your crypto exposed to quantum?</title>
-<meta name="description" content="Paste a Solana, Bitcoin or Ethereum address and see if its public key is already exposed to a future quantum computer, how long it has been exposed, and how much is at risk on Q-day.">
-<meta property="og:title" content="Is your crypto already exposed to quantum computers?">
-<meta property="og:description" content="Check any SOL, BTC or ETH address. Runs in your browser, open source, no tracking.">
+<title>PQXposed: Is your crypto exposed to quantum computers?</title>
+<meta name="description" content="Free quantum exposure checker for Bitcoin, Ethereum and Solana. See if your public key is on chain and what is at risk on Q-day. Open source, runs in your browser.">
+<link rel="canonical" href="https://pqxposed.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PQXposed">
+<meta property="og:url" content="https://pqxposed.vercel.app/">
+<meta property="og:title" content="Is your crypto already Xposed to quantum computers?">
+<meta property="og:description" content="Check any BTC, ETH or SOL address in seconds. Open source, runs in your browser, stores nothing.">
 <meta property="og:image" content="https://pqxposed.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PQXposed: is your crypto exposed to quantum computers?">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Is your crypto already Xposed to quantum computers?">
+<meta name="twitter:description" content="Check any BTC, ETH or SOL address in seconds. Open source, runs in your browser, stores nothing.">
+<meta name="twitter:image" content="https://pqxposed.vercel.app/og-image.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PQXposed","url":"https://pqxposed.vercel.app/","applicationCategory":"SecurityApplication","operatingSystem":"Any","description":"Free, open-source quantum exposure checker for Bitcoin, Ethereum and Solana addresses.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/licenses/MIT"}</script>
+<!-- Vercel Web Analytics: cookieless, anonymous page views. Never receives addresses. -->
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#0b1230">
+<meta name="theme-color" content="#0A0B10">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -93,7 +107,7 @@
 <section class="band privacy" id="privacy"><div class="wrap">
   <p class="eyebrow">Zero storage</p>
   <h2 class="h-xl">We store nothing. No server to store it on.</h2>
-  <p class="lead">No backend, no database, no analytics. Your address goes straight to the chain, never through us.</p>
+  <p class="lead">No backend, no database, no accounts. Your address goes straight to the chain, never through us.</p>
   <div class="flow" aria-label="Where your address goes">
     <div class="fl-node you"><span>💻</span><b>Your browser</b><small>runs every check</small></div>
     <div class="fl-arrow ok"><span>address</span></div>
@@ -102,7 +116,7 @@
   </div>
   <div class="zeros">
     <div><b>0</b>servers see your address</div>
-    <div><b>0</b>cookies or trackers</div>
+    <div><b>0</b>cookies or ad trackers</div>
     <div><b>0</b>wallet connections</div>
     <div><b>100%</b>open source</div>
   </div>
@@ -111,7 +125,7 @@
     <ol>
       <li>Open DevTools → <b>Network</b>.</li>
       <li>Check an address. Only these get it: <span id="srcs"></span>.</li>
-      <li>Google Fonts and api.github.com (star count) load too, without your address.</li>
+      <li>Google Fonts, api.github.com (star count) and Vercel's cookieless page-view counter load too. None of them get your address.</li>
       <li>Explorers see your IP, like any explorer. Never paste a seed phrase.</li>
     </ol>
   </details>
@@ -149,7 +163,7 @@
     <div class="seg" id="lbStatus" role="group" aria-label="Status"><button data-v="ALL" class="on">Any status</button><button data-v="X">Xposed</button><button data-v="S">Safe</button></div>
   </div>
   <div class="scroll lb"><table id="wt"><thead><tr><th>#</th><th><button class="sort" data-s="name">Wallet</button></th><th>Chain</th><th>Status</th><th class="r"><button class="sort" data-s="bal">Balance</button></th><th class="r"><button class="sort on" data-s="risk">At risk ↓</button></th></tr></thead><tbody id="wb"></tbody></table></div>
-  <p class="hint">Satoshi's row is an estimate. Missing a wallet? <a href="https://github.com/meemimos/pqxposed/edit/main/data.js" target="_blank" rel="noopener">Add it in data.js</a>.</p>
+  <p class="hint lb-src" id="lbSrc">Balances read live from public chain APIs. Labels from public explorer tags. Satoshi's row is an estimate. Missing a wallet? <a href="https://github.com/meemimos/pqxposed/edit/main/data.js" target="_blank" rel="noopener">Add it in data.js</a>.</p>
 </div></section>
 
 <section class="band safe" id="safe"><div class="wrap">
@@ -222,7 +236,7 @@ cd pqxposed && python3 -m http.server 8000</pre></div>
       <li><a href="https://github.com/meemimos/pqxposed/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a></li>
     </ul></nav>
     <div><h4>Privacy</h4>
-      <p>No accounts, wallets or tracking. Your address only goes to <a href="#privacy">public explorers</a>.</p>
+      <p>No accounts, wallets or cookies. Anonymous page-view counts only. Your address only goes to <a href="#privacy">public explorers</a>.</p>
     </div>
   </div>
   <div class="foot-base">

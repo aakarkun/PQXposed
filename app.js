@@ -177,7 +177,7 @@ function renderBadge() {
 
 /* ---------- shared bits ---------- */
 const GLYPH = { BTC: '₿', ETH: 'Ξ', SOL: '◎' };
-const cg = c => `<i class="cg ${c.toLowerCase()}" title="${c}">${GLYPH[c] || '?'}</i>`;
+const cg = c => GLYPH[c] ? `<img class="cg" src="chains/${c.toLowerCase()}.svg" alt="${c}" title="${c}" width="26" height="26">` : '';
 function pill(res) {
   if (res.err) return '<span class="status u">Lookup failed</span>';
   const [v, cls] = verdictOf(res);
@@ -319,7 +319,7 @@ const CHAINS = [
   { k: 'ETH', cls: 'eth', n: 'Ethereum', model: 'Hidden until your first sent transaction, then public forever.', urg: 2, ex: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' },
   { k: 'SOL', cls: 'sol', n: 'Solana', model: 'The address is the public key. Every wallet is exposed from day one.', urg: 3, ex: 'GvGJW9XEV9eAtQEXNdxYsRhudXptNpScjU2QuFdZE4r5' },
 ];
-$('playbook').innerHTML = CHAINS.map(c => `<article class="sc ${c.cls}"><div class="sc-head"><div class="sc-glyph">${GLYPH[c.k]}</div><h3>${c.n}</h3><p>${esc(c.model)}</p>
+$('playbook').innerHTML = CHAINS.map(c => `<article class="sc ${c.cls}"><div class="sc-head"><div class="sc-glyph"><img src="chains/${c.cls}.svg" alt="" width="40" height="40"></div><h3>${c.n}</h3><p>${esc(c.model)}</p>
   <div class="urg">Urgency ${[1, 2, 3].map(i => `<i class="${i <= c.urg ? 'on' : ''}"></i>`).join('')} ${['', 'low', 'medium', 'high'][c.urg]}</div></div>
   <div class="sc-body"><div class="sc-prog" data-c="${c.k}">0 of ${PLAYBOOK[c.k].length} done</div>
   <ul class="todo">${PLAYBOOK[c.k].map(s => `<li><label><input type="checkbox" data-c="${c.k}"><span>${esc(s)}</span></label></li>`).join('')}</ul>

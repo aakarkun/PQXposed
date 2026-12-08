@@ -274,3 +274,8 @@ a{color:var(--hot)}
 @media(max-width:600px){.pb-row{gap:6px 14px}.pb-live{font-size:0;gap:0}}
 .kp-link span{width:100%;min-width:56px;white-space:normal;text-align:center;line-height:1.1;font-size:10px;top:auto;bottom:6px}
 @media(max-width:600px){.keypath{grid-template-columns:1fr 12px 1fr 12px 1fr}.kp-link{width:12px;height:2px;margin:0}.kp-link span{display:none}.kp-node{padding:8px 4px;font-size:11px}.kp-node b{font-size:12px}}
+/* official chain logos */
+.cg{background:none!important;border-radius:0;object-fit:contain;display:inline-block;vertical-align:middle}
+.seg .cg{width:16px;height:16px;margin-right:2px;vertical-align:-3px}
+.sc-glyph{width:64px;height:64px;border-radius:16px;background:#fff;display:grid;place-items:center;box-shadow:0 8px 20px -8px rgba(0,0,0,.4)}
+.sc-glyph img{width:40px;height:40px;object-fit:contain}

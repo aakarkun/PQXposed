@@ -1,6 +1,6 @@
 import { classify } from './core.js';
 import * as api from './api.js';
-import { SNAPSHOT_PRICES, STATS, WHALES, QDAY_MARKS, SOURCES, PLAYBOOK } from './data.js';
+import { SNAPSHOT_PRICES, STATS, WHALES, QDAY_MARKS, SOURCES, PLAYBOOK, KNOWN_KEYS } from './data.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,6 +26,7 @@ async function assess(a) {
       res.bal = (await api.sol(a)).bal;
     } else if (r.chain === 'BTC') {
       if (/^[0-9a-f]+$/i.test(a)) { res.exposed = true; res.note = 'Raw public keys are not looked up; balance unknown.'; return res; }
+      if (KNOWN_KEYS[a]) { res.keyIn = true; res.note = KNOWN_KEYS[a]; }
       const d = await api.btc(a);
       res.bal = d.bal; res.txs = d.txs; res.spent = d.spent;
       res.exposed = res.keyIn || d.spent;

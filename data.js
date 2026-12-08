@@ -60,3 +60,8 @@ export const PLAYBOOK = {
     'Watch Anza\'s Falcon signature plan. No dates yet.',
   ],
 };
+
+// Hashed addresses whose public key is public anyway (e.g. published in an early P2PK output).
+export const KNOWN_KEYS = {
+  '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa': 'Its public key was published in the genesis block, so anything sent here is exposed.',
+};

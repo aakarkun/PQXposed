@@ -83,15 +83,14 @@ export async function sol(a) {
 }
 // Solana keys are public from birth; we date "birth" as the oldest signature we can reach.
 export async function solFirstSeen(a, maxPages = 4) {
-  let before, oldest = null, full = false;
+  // Some RPCs cap a page below the requested limit, so only an empty page proves we reached the start.
+  let before, oldest = null, complete = false;
   for (let p = 0; p < maxPages; p++) {
     const sigs = await rpc(SOL_RPC, 'getSignaturesForAddress', [a, before ? { limit: 1000, before } : { limit: 1000 }]);
-    if (!sigs.length) { full = false; break; }
+    if (!sigs.length) { complete = true; break; }
     const last = sigs[sigs.length - 1];
     if (last.blockTime) oldest = last.blockTime * 1000;
     before = last.signature;
-    full = sigs.length === 1000;
-    if (!full) break;
   }
-  return oldest ? { t: oldest, atLeast: full } : null;
+  return oldest ? { t: oldest, atLeast: !complete } : null;
 }

@@ -10,6 +10,8 @@ const money = n => n >= 1e9 ? `$${num(n / 1e9, 1)}B` : n >= 1e6 ? `$${num(n / 1e
 const short = a => a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a;
 const days = t => Math.max(0, Math.floor((Date.now() - t) / 864e5));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Short polite announcement for screen readers (copy confirmations and similar).
+const announce = m => { const s = $('srStatus'); s.textContent = ''; setTimeout(() => { s.textContent = m; }, 50); };
 const EXPLORER = { SOL: a => `https://solscan.io/account/${a}`, BTC: a => `https://mempool.space/address/${a}`, ETH: a => `https://etherscan.io/address/${a}` };
 
 let price = { ...SNAPSHOT_PRICES };
@@ -115,7 +117,7 @@ function renderBip() {
   <p style="margin-top:12px"><b>${a}:</b> no more sends to vulnerable addresses.</p>
   <p><b class="hotc">${b}:</b> ${u ? `your <b>${money(u)}</b>` : 'coins here'} freeze unless moved to BIP-360.</p>
   <p class="src">BIP-361 is a draft, not adopted.</p>`;
-  $('by').onchange = e => { bipYear = +e.target.value; renderBip(); };
+  $('by').onchange = e => { bipYear = +e.target.value; renderBip(); $('by').focus(); };
 }
 
 /* ---------- share badge ---------- */
@@ -143,9 +145,9 @@ function renderBadge() {
   const res = current, [t, cls] = tier(res);
   const text = res.exposed ? `My ${res.chain} wallet is "${t}" on PQXposed: ${money(usdOf(res))} with its public key already on chain, waiting for Q-day. Check yours:` : `My ${res.chain} wallet is "${t}" on PQXposed. Is yours exposed to quantum computers?`;
   $('badge').innerHTML = `<div class="share-head"><h3>Share your tier</h3><span class="share-tier ${cls}">${lbl(t)}</span></div>
-  <canvas id="cv" width="1200" height="630" aria-label="Share badge"></canvas>
-  <label class="switch"><input type="checkbox" id="sa" ${showAddr ? 'checked' : ''}><span class="sw" aria-hidden="true"></span>Show short address</label>
-  <div class="share-actions"><button id="dl" class="cta">Download PNG</button><a class="btn share-x" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin + location.pathname)}">Post on 𝕏</a></div>
+  <canvas id="cv" width="1200" height="630" role="img" aria-label="Share badge: my ${esc(res.chain)} wallet is ${esc(t)}"></canvas>
+  <label class="switch"><input type="checkbox" role="switch" id="sa" ${showAddr ? 'checked' : ''}><span class="sw" aria-hidden="true"></span>Show short address</label>
+  <div class="share-actions"><button type="button" id="dl" class="cta">Download PNG</button><a class="btn share-x" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin + location.pathname)}">Post on 𝕏</a></div>
   <p class="share-note">Your address stays hidden unless you switch it on.</p>`;
   const cv = $('cv');
   Promise.all([document.fonts.ready, LOGO.decode().catch(() => {}), STAMP.decode().catch(() => {})]).then(() => drawBadge(cv));
@@ -190,7 +192,7 @@ async function drawChips() {
   const cls = await Promise.all(list.slice(0, 20).map(classify));
   $('chips').innerHTML = list.slice(0, 20).map((a, i) => { const r = cls[i];
     return r && !r.err ? `<span class="chip">${cg(r.chain)}${esc(short(a))}<button type="button" data-a="${esc(a)}" aria-label="Remove ${esc(a)}">×</button></span>`
-      : `<span class="chip bad" title="${esc(r ? r.err : '')}">⚠ ${esc(short(a))}<button type="button" data-a="${esc(a)}" aria-label="Remove ${esc(a)}">×</button></span>`; }).join('');
+      : `<span class="chip bad" title="${esc(r ? r.err : '')}"><span aria-hidden="true">⚠</span> <span class="sr">Not a valid address:</span> ${esc(short(a))}<button type="button" data-a="${esc(a)}" aria-label="Remove ${esc(a)}">×</button></span>`; }).join('');
   $('multi').placeholder = list.length ? 'Add another address' : 'Paste addresses separated by new lines, spaces or commas';
 }
 // Turn finished tokens into chips as you type or paste; keep the last unfinished one in the box.
@@ -238,17 +240,17 @@ function drawScan() {
     <div class="kpis"><div class="hot"><b>${money(exp)}</b>Xposed</div><div><b>${money(safe)}</b>hidden or keyless</div><div><b>${money(total)}</b>total scanned</div></div></div>
   ${by.length ? `<div class="bychain">${by.map(b => `<div class="bc-row"><span>${cg(b.c)} ${b.n} addr</span><div class="bc-track" style="width:${Math.max(4, (b.x + b.s) / max * 100)}%"><div class="bc-x" style="flex:${b.x || 0}"></div><div class="bc-s" style="flex:${b.s || 0}"></div></div><span class="r">${money(b.x)}</span></div>`).join('')}
     <div class="legend-dots"><span><i style="background:var(--hot)"></i>Xposed value</span><span><i style="background:var(--ok)"></i>Hidden or keyless</span></div></div>` : ''}
-  <div class="tabs"><div class="seg" id="pfTabs">${[['all', 'All'], ['x', 'Xposed'], ['s', 'Safe'], ['e', 'Unknown']].map(([k, t]) => `<button data-v="${k}" class="${pfTab === k ? 'on' : ''}">${t} ${n[k]}</button>`).join('')}</div>
+  <div class="tabs"><div class="seg" id="pfTabs" role="group" aria-label="Filter results">${[['all', 'All'], ['x', 'Xposed'], ['s', 'Safe'], ['e', 'Unknown']].map(([k, t]) => `<button type="button" data-v="${k}" class="${pfTab === k ? 'on' : ''}" aria-pressed="${pfTab === k}">${t} ${n[k]}</button>`).join('')}</div>
     <button type="button" class="ghost" id="pfCsv">Export CSV</button>${pfRows.some(r => r.busy) ? '<button type="button" class="ghost" id="pfRetry">Retry busy lookups</button>' : ''}</div>
   <div class="res-list">${shown.map(r => r.err
-    ? `<div class="res"><span>⚠</span><div><span class="mono">${esc(short(r.a))}</span><small class="err">${esc(r.err)}</small></div></div>`
+    ? `<div class="res"><span aria-hidden="true">⚠</span><div><span class="mono">${esc(short(r.a))}</span><small class="err">${esc(r.err)}</small></div></div>`
     : `<div class="res">${cg(r.chain)}<div><a class="mono" href="${esc(EXPLORER[r.chain](r.a))}" target="_blank" rel="noopener">${esc(short(r.a))}</a><small>${esc(r.r.type)}</small></div>${pill(r)}<div class="amt ${r.exposed ? 'hotc' : ''}">${r.exposed ? money(usdOf(r)) : '$0'}<small>${r.bal == null ? '–' : num(r.bal, 4) + ' ' + r.chain}</small></div></div>`).join('')}</div>`;
   if ($('pfRetry')) $('pfRetry').onclick = async () => {
     $('pfRetry').disabled = true;
     for (let i = 0; i < pfRows.length; i++) if (pfRows[i].busy) { pfRows[i] = await assess(pfRows[i].a); await sleep(400); }
     drawScan();
   };
-  $('pfTabs').onclick = e => { const b = e.target.closest('button'); if (b) { pfTab = b.dataset.v; drawScan(); } };
+  $('pfTabs').onclick = e => { const b = e.target.closest('button'); if (b) { pfTab = b.dataset.v; drawScan(); $('pfTabs').querySelector('.on')?.focus(); } };
   $('pfCsv').onclick = () => {
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const csv = [['address', 'chain', 'type', 'status', 'balance', 'usd_at_risk'], ...pfRows.map(r => r.err ? [r.a, '', '', r.err, '', ''] : [r.a, r.chain, r.r.type, verdictOf(r)[0], r.bal ?? '', r.exposed ? usdOf(r).toFixed(2) : 0])].map(l => l.map(q).join(',')).join('\n');
@@ -271,20 +273,25 @@ function drawWhales() {
   const rows = all.slice().sort((p, o) => (key(p) > key(o) ? 1 : key(p) < key(o) ? -1 : 0) * lb.dir)
     .filter(w => (lb.chain === 'ALL' || w.chain === lb.chain) && (lb.status === 'ALL' || (lb.status === 'X' ? w.exposed && !w.err : w.exposed === false)) && (!q || w.name.toLowerCase().includes(q) || (w.a || '').toLowerCase().includes(q)));
   $('wb').innerHTML = rows.map((w, i) => `<tr><td><span class="rank ${lb.sort === 'risk' && lb.dir < 0 && lb.chain === 'ALL' && lb.status !== 'S' && !q ? 'r' + (i + 1) : ''}">${i + 1}</span></td>
-    <td><div class="who">${cg(w.chain)}<div><b>${esc(w.name)}</b>${w.a ? `<a class="mono" href="${esc(EXPLORER[w.chain](w.a))}" target="_blank" rel="noopener">${esc(short(w.a))}</a><button class="copy-a" data-a="${esc(w.a)}" aria-label="Copy address">copy</button>` : '<span class="src">~22,000 outputs</span>'}</div></div></td>
+    <td><div class="who">${cg(w.chain)}<div><b>${esc(w.name)}</b>${w.a ? `<a class="mono" href="${esc(EXPLORER[w.chain](w.a))}" target="_blank" rel="noopener">${esc(short(w.a))}</a><button class="copy-a" data-a="${esc(w.a)}" aria-label="Copy address of ${esc(w.name)}">copy</button>` : '<span class="src">~22,000 outputs</span>'}</div></div></td>
     <td>${esc(w.chain)}</td><td>${pill(w)}</td><td class="r">${w.bal == null ? '–' : num(w.bal, 0) + ' ' + w.chain}</td>
     <td class="r ${w.exposed && !w.err ? 'hotc' : ''}"><b>${w.exposed && !w.err ? money(usdOf(w)) : '$0'}</b>${w.exposed && !w.err ? `<div class="share"><i style="width:${Math.max(2, usdOf(w) / top * 100)}%"></i></div>` : ''}</td></tr>`).join('')
     + (!rows.length ? '<tr><td colspan="6" class="src">No wallets match these filters.</td></tr>' : '')
     + (whaleRows.length < WHALES.length ? `<tr><td colspan="6" class="src">Loading ${WHALES.length - whaleRows.length} more from the chain…</td></tr>` : '');
 }
 $('lbQ').oninput = e => { lb.q = e.target.value; drawWhales(); };
-for (const [id, k] of [['lbChain', 'chain'], ['lbStatus', 'status']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; lb[k] = b.dataset.v; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); drawWhales(); };
+for (const [id, k] of [['lbChain', 'chain'], ['lbStatus', 'status']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; lb[k] = b.dataset.v; $(id).querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); drawWhales(); };
 document.querySelectorAll('.sort').forEach(b => b.onclick = () => {
   lb.dir = lb.sort === b.dataset.s ? -lb.dir : (b.dataset.s === 'name' ? 1 : -1); lb.sort = b.dataset.s;
-  document.querySelectorAll('.sort').forEach(x => { x.classList.toggle('on', x === b); x.textContent = x.textContent.replace(/ [↑↓]$/, '') + (x === b ? (lb.dir < 0 ? ' ↓' : ' ↑') : ''); });
+  document.querySelectorAll('.sort').forEach(x => {
+    const on = x === b, label = x.textContent.replace(/ [↑↓]$/, '');
+    x.classList.toggle('on', on);
+    x.innerHTML = esc(label) + (on ? ` <span aria-hidden="true">${lb.dir < 0 ? '↓' : '↑'}</span>` : '');
+    x.closest('th').setAttribute('aria-sort', on ? (lb.dir < 0 ? 'descending' : 'ascending') : 'none');
+  });
   drawWhales();
 });
-$('wb').onclick = e => { const b = e.target.closest('.copy-a'); if (!b) return; navigator.clipboard?.writeText(b.dataset.a).then(() => { b.textContent = 'copied'; setTimeout(() => b.textContent = 'copy', 1200); }); };
+$('wb').onclick = e => { const b = e.target.closest('.copy-a'); if (!b) return; navigator.clipboard?.writeText(b.dataset.a).then(() => { b.textContent = 'copied'; announce('Address copied'); setTimeout(() => b.textContent = 'copy', 1200); }); };
 async function loadWhales() {
   whaleRows = []; lbAt = null;
   drawWhales();
@@ -317,7 +324,7 @@ const CHAINS = [
 ];
 $('playbook').innerHTML = CHAINS.map(c => `<article class="sc ${c.cls}"><div class="sc-head"><div class="sc-glyph"><img src="chains/${c.cls}.svg" alt="" width="40" height="40"></div><h3>${c.n}</h3><p>${esc(c.model)}</p>
   <div class="urg">Urgency ${[1, 2, 3].map(i => `<i class="${i <= c.urg ? 'on' : ''}"></i>`).join('')} ${['', 'low', 'medium', 'high'][c.urg]}</div></div>
-  <div class="sc-body"><div class="sc-prog" data-c="${c.k}">0 of ${PLAYBOOK[c.k].length} done</div>
+  <div class="sc-body"><div class="sc-prog" data-c="${c.k}" aria-live="polite">0 of ${PLAYBOOK[c.k].length} done</div>
   <ul class="todo">${PLAYBOOK[c.k].map(s => `<li><label><input type="checkbox" data-c="${c.k}"><span>${esc(s)}</span></label></li>`).join('')}</ul>
   <a class="btn cta-ghost" href="#check" data-try="${c.ex}">Check ${c.k} address</a></div></article>`).join('');
 $('playbook').addEventListener('change', e => { const c = e.target.dataset.c; if (!c) return; const all = $('playbook').querySelectorAll(`input[data-c="${c}"]`); $('playbook').querySelector(`.sc-prog[data-c="${c}"]`).textContent = `${[...all].filter(x => x.checked).length} of ${all.length} done`; });
@@ -329,7 +336,7 @@ fetch('https://api.github.com/repos/meemimos/pqxposed').then(r => r.ok ? r.json(
   const v = { stars: j.stargazers_count, forks: j.forks_count, issues: j.open_issues_count };
   document.querySelectorAll('[data-gh]').forEach(el => el.textContent = num(v[el.dataset.gh] ?? 0));
 }).catch(() => {});
-$('copyRun').onclick = () => navigator.clipboard?.writeText($('runCmd').textContent).then(() => { $('copyRun').textContent = 'Copied'; setTimeout(() => $('copyRun').textContent = 'Copy', 1400); });
+$('copyRun').onclick = () => navigator.clipboard?.writeText($('runCmd').textContent).then(() => { $('copyRun').textContent = 'Copied'; announce('Command copied'); setTimeout(() => $('copyRun').textContent = 'Copy', 1400); });
 
 
 /* ---------- static sections, prices ---------- */

@@ -81,13 +81,14 @@ const OUT = 'target="_blank" rel="noopener noreferrer"';
 function card(it, { link = true, compact = false } = {}) {
   return `<article class="icard${compact ? ' icompact' : ''}" data-chains="${esc(it.chains.join(' '))}" data-tags="${esc(it.tags.join(' '))}" id="${esc(it.id)}">
   <div class="imeta"><b>${esc(it.source)}</b><time datetime="${esc(it.date)}">${fmtD(it.date)}</time>${compact ? '' : it.chains.map(chainChip).join('') + it.tags.map(t => `<span class="itag">#${esc(t)}</span>`).join('')}</div>
-  <h3>${link ? `<a href="/intel/${esc(it.id)}">${esc(it.title)}</a>` : `<a href="${esc(it.url)}" ${OUT}>${esc(it.title)}<span class="sr"> (opens ${esc(new URL(it.url).host)} in a new tab)</span></a>`}</h3>
+  <${link ? 'h3' : 'h1'}>${link ? `<a href="/intel/${esc(it.id)}">${esc(it.title)}</a>` : `<a href="${esc(it.url)}" ${OUT}>${esc(it.title)}<span class="sr"> (opens ${esc(new URL(it.url).host)} in a new tab)</span></a>`}</${link ? 'h3' : 'h1'}>
   ${compact ? '' : `<p>${esc(it.take)}</p>`}
   ${link ? `<div class="iacts"><a class="iread" href="/intel/${esc(it.id)}">Read more <svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a><a class="iout" href="${esc(it.url)}" ${OUT}>${esc(it.source)} <svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg><span class="sr"> (opens in a new tab)</span></a></div>` : ''}
 </article>`;
 }
 
-const NAV = (cur) => `<nav class="nav"><div class="pricebar" aria-label="Live prices"><div class="wrap pb-row" id="pricebar">
+const NAV = (cur) => `<a class="skip" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><div class="pricebar" role="group" aria-label="Live prices"><div class="wrap pb-row" id="pricebar" tabindex="0">
   <span class="pb-live"><span class="dot"></span>Live</span>
   <span class="pb-i" data-c="BTC"><img class="cg" src="/chains/btc.svg" alt="" width="26" height="26"><b>BTC</b><span class="pb-p">–</span><span class="pb-c">–</span></span>
   <span class="pb-i" data-c="ETH"><img class="cg" src="/chains/eth.svg" alt="" width="26" height="26"><b>ETH</b><span class="pb-p">–</span><span class="pb-c">–</span></span>
@@ -96,7 +97,7 @@ const NAV = (cur) => `<nav class="nav"><div class="pricebar" aria-label="Live pr
 </div></div><div class="wrap nrow">
   <a class="logo" href="/"><img class="logo-img" src="/logo-white.png" alt="PQXposed" width="720" height="203"></a>
   <div class="links"><a href="/#check">Check</a><a href="/#portfolio">Portfolio</a><a href="/#whales">Leaderboard</a><a href="/xposure">Xposure</a><a href="/intel"${cur ? ' aria-current="page" style="color:#FF6FB5;font-weight:700"' : ''}>PQIntel</a><a href="/#safe">Get safe</a><a href="/#privacy">Privacy</a><a href="/#open">Open source</a></div>
-  <a class="gh-btn" href="https://github.com/meemimos/pqxposed" ${OUT} aria-label="Star PQXposed on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>Star</span><b class="gh-count" data-gh="stars">–</b></a>
+  <a class="gh-btn" href="https://github.com/meemimos/pqxposed" ${OUT}><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>Star</span><b class="gh-count" data-gh="stars">–</b><span class="sr">PQXposed on GitHub</span></a>
 </div></nav>`;
 
 const FOOT = `<footer class="site-foot"><div class="wrap">
@@ -105,7 +106,7 @@ const FOOT = `<footer class="site-foot"><div class="wrap">
       <a href="/" class="foot-logo"><img src="/logo-white.png" alt="PQXposed" width="720" height="203"></a>
       <p>Free, open-source quantum exposure checks for BTC, ETH and SOL.</p>
     </div>
-    <nav aria-label="Tools"><h4>Tools</h4><ul>
+    <nav aria-label="Tools"><h3>Tools</h3><ul>
       <li><a href="/#check">Address check</a></li>
       <li><a href="/#check">Q-day clock and share badge</a></li>
       <li><a href="/#portfolio">Portfolio scan</a></li>
@@ -113,7 +114,7 @@ const FOOT = `<footer class="site-foot"><div class="wrap">
       <li><a href="/xposure">Blockchain Xposure index</a></li>
       <li><a href="/#safe">Get-safe playbooks</a></li>
     </ul></nav>
-    <nav aria-label="Resources"><h4>Resources</h4><ul>
+    <nav aria-label="Resources"><h3>Resources</h3><ul>
       <li><a href="/intel">PQIntel news and sources</a></li>
       <li><a href="/intel/feed.xml">PQIntel RSS feed</a></li>
       <li><a href="/#how">How it works</a></li>
@@ -121,7 +122,7 @@ const FOOT = `<footer class="site-foot"><div class="wrap">
       <li><a href="https://github.com/meemimos/pqxposed" ${OUT}>Source code on GitHub</a></li>
       <li><a href="/#open">Contribute</a></li>
     </ul></nav>
-    <div><h4>Privacy</h4>
+    <div><h3>Privacy</h3>
       <p>No accounts, wallets or cookies. Anonymous page-view counts only. Links to articles open the publisher's site directly.</p>
     </div>
   </div>
@@ -180,7 +181,7 @@ function renderIndex(items) {
   const btn = (k, v, label) => `<button type="button" data-${k}="${v}" aria-pressed="${v === '' ? 'true' : 'false'}">${label}</button>`;
   const body = `${NAV(true)}
 
-<main>
+<main id="main" tabindex="-1">
 <section class="band"><div class="wrap">
   <p class="prompt">pqintel<i>//</i>post-quantum news for crypto keys</p>
   <h1 style="margin-top:14px">What's new in post-quantum crypto</h1>
@@ -232,7 +233,7 @@ function renderItem(it, items) {
   const chains = it.chains.includes('ALL') ? ['BTC', 'ETH', 'SOL'] : it.chains;
   const body = `${NAV(false)}
 
-<main>
+<main id="main" tabindex="-1">
 <section class="band"><div class="wrap iitem">
   <p><a href="/intel"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> All PQIntel</a></p>
 ${card(it, { link: false })}

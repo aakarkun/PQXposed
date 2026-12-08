@@ -1,0 +1,105 @@
+// Test vectors for offline address classification in core.js.
+// Run with: node tests/core.test.mjs
+import { classify } from '../core.js';
+
+const VECTORS = [
+  {
+    name: 'BTC P2PK (compressed genesis public key)',
+    input: '03678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb6',
+    chain: 'BTC',
+    type: 'Raw public key (P2PK)',
+  },
+  {
+    name: 'BTC P2PKH (genesis block address)',
+    input: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+    chain: 'BTC',
+    type: 'Legacy (P2PKH)',
+  },
+  {
+    name: 'BTC P2SH (Binance cold wallet)',
+    input: '34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo',
+    chain: 'BTC',
+    type: 'Script hash (P2SH)',
+  },
+  {
+    name: 'BTC P2WPKH (Robinhood cold wallet)',
+    input: 'bc1ql49ydapnjafl5t2cp9zqpjwe6pdgmxy98859v2',
+    chain: 'BTC',
+    type: 'Native SegWit (P2WPKH)',
+  },
+  {
+    name: 'BTC P2WSH (Bitfinex cold wallet)',
+    input: 'bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97',
+    chain: 'BTC',
+    type: 'SegWit script (P2WSH)',
+  },
+  {
+    name: 'BTC Taproot P2TR (BIP-86 test vector)',
+    input: 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr',
+    chain: 'BTC',
+    type: 'Taproot (P2TR)',
+  },
+  {
+    name: 'ETH EOA (vitalik.eth)',
+    input: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+    chain: 'ETH',
+    type: 'Externally owned account or contract',
+  },
+  {
+    name: 'SOL wallet on curve (Binance hot wallet)',
+    input: '5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9',
+    chain: 'SOL',
+    type: 'Ed25519 wallet (on curve)',
+  },
+  {
+    name: 'SOL PDA off curve',
+    input: '6Xichf7e3g1Qe7DUh5bV6SNgnz3GHj4vqqrVBSq2phoy',
+    chain: 'SOL',
+    type: 'Program-derived address (off curve)',
+  },
+  {
+    name: 'Invalid bech32 checksum',
+    input: 'bc1ql49ydapnjafl5t2cp9zqpjwe6pdgmxy98859v3',
+    expectErr: true,
+  },
+  {
+    name: 'Invalid base58check checksum',
+    input: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb',
+    expectErr: true,
+  },
+];
+
+let passed = 0;
+let failed = 0;
+
+for (const v of VECTORS) {
+  const res = await classify(v.input);
+  let ok = false;
+  let detail = '';
+
+  if (v.expectErr) {
+    ok = Boolean(res && typeof res.err === 'string' && res.err.length > 0 && !res.chain && !res.type);
+    detail = ok
+      ? `err="${res.err}"`
+      : `expected err, got ${JSON.stringify(res)}`;
+  } else {
+    ok = Boolean(res && !res.err && res.chain === v.chain && res.type === v.type);
+    detail = ok
+      ? `${res.chain} — ${res.type}`
+      : `expected { chain: ${JSON.stringify(v.chain)}, type: ${JSON.stringify(v.type)} }, got ${JSON.stringify(res)}`;
+  }
+
+  if (ok) {
+    passed++;
+    console.log(`PASS  ${v.name}: ${detail}`);
+  } else {
+    failed++;
+    console.error(`FAIL  ${v.name}: ${detail}`);
+  }
+}
+
+console.log(`\nSummary: ${passed}/${VECTORS.length} passed, ${failed} failed.`);
+
+if (failed > 0) {
+  process.exit(1);
+}

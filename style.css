@@ -10,10 +10,10 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important}}
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:0 max(5vw,16px)}
+.nav{position:sticky;top:0;z-index:5;background:rgba(13,28,36,.96);backdrop-filter:blur(6px);border-bottom:2px solid #e5097f;padding:0 max(5vw,16px)}
 .nrow{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:space-between;min-height:56px}
 .logo{font-weight:800;color:var(--ink);text-decoration:none;display:flex;align-items:center}.logo-img{height:34px;width:auto;display:block}
-.links{display:flex;flex-wrap:wrap;gap:2px 14px}.links a{color:var(--ink);text-decoration:none;font-size:15px;padding:6px 0}.links a:hover{color:var(--hot)}
+.links{display:flex;flex-wrap:wrap;gap:2px 14px}.links a{color:#e6efe9;text-decoration:none;font-size:15px;padding:6px 0}.links a:hover{color:#ff4fa8}
 .hero{background:var(--ink);color:var(--bg);background-image:repeating-radial-gradient(circle at 92% 20%,transparent 0 38px,color-mix(in srgb,var(--con) 40%,transparent) 38px 39px)}
 .hero .hint{color:color-mix(in srgb,var(--bg) 70%,var(--ink))}
 .kick{margin:0;font-weight:600;font-size:17px}

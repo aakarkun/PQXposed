@@ -38,7 +38,7 @@ export const SOURCES = [
   ['BIP-360 and CoinShares\' 10,230 BTC estimate', 'https://coin360.com/news/bitcoin-moves-toward-post-quantum-defense-with-bip-360-as-coin-shares-says-only-10-230-btc-face-near-term-risk'],
   ['Q-Day Prize: 15-bit ECC key broken', 'https://www.coindesk.com/tech/2026/04/24/researcher-wins-1-bitcoin-bounty-for-largest-quantum-attack-on-underlying-tech'],
   ['Solana quantum readiness', 'https://solana.com/news/quantum-readiness'],
-  ['Ethereum roadmap: quantum resistance', 'https://www.theblock.co/news/ecosystems/2026-08-10-vitalik-buterin-privacy-quantum-r%C3%A9sistance-front-and-center-ethereum-latest-roadmap-411298'],
+  ['Ethereum roadmap: quantum resistance', 'https://www.theblock.co/news/ecosystems/2026-08-10-vitalik-buterin-privacy-quantum-resistance-front-and-center-ethereum-latest-roadmap-411298'],
   ['NIST post-quantum cryptography', 'https://csrc.nist.gov/projects/post-quantum-cryptography'],
 ];
 

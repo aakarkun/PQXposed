@@ -1,4 +1,9 @@
-<p align="center"><img src="logo.png" alt="PQXposed" width="420"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo-white.png">
+    <img src="logo.png" alt="PQXposed" width="420">
+  </picture>
+</p>
 
 <p align="center"><b>Is your crypto already Xposed to quantum computers?</b><br>
 Check any Bitcoin, Ethereum or Solana address. Open source, runs in your browser, stores nothing.</p>

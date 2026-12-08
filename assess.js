@@ -6,7 +6,7 @@ import { KNOWN_KEYS } from './data.js';
 
 export async function assess(a) {
   const r = await classify(a);
-  if (!r || r.err) return { a, err: r ? r.err : 'Empty' };
+  if (!r || r.err) return { a, err: r ? r.err : 'Empty', ...(r && r.testnet ? { testnet: true } : {}) };
   const res = { a, r, chain: r.chain, bal: null, exposed: null, keyIn: r.st === 'hot', live: false, note: '' };
   try {
     if (r.chain === 'SOL') {

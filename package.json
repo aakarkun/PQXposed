@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Static site plus a few stateless edge functions in /api. No build step, no dependencies.",
   "scripts": {
-    "test": "node tests/core.test.mjs && node tests/intel.test.mjs",
+    "test": "node --test \"tests/!(p2pk-dataset).test.mjs\"",
+    "test:p2pk": "node tests/p2pk-dataset.test.mjs",
     "intel": "node scripts/pqintel.mjs build"
   }
 }

@@ -33,8 +33,8 @@ async function rpc(urls, method, params) {
 }
 
 export async function prices() {
-  const j = await get('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd');
-  return { BTC: j.bitcoin.usd, ETH: j.ethereum.usd, SOL: j.solana.usd };
+  const j = await get('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true');
+  return { BTC: j.bitcoin.usd, ETH: j.ethereum.usd, SOL: j.solana.usd, chg: { BTC: j.bitcoin.usd_24h_change, ETH: j.ethereum.usd_24h_change, SOL: j.solana.usd_24h_change } };
 }
 
 /* ---------- Bitcoin ---------- */

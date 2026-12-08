@@ -175,82 +175,212 @@ function renderBadge() {
   $('dl').onclick = () => { const l = document.createElement('a'); l.download = `pqxposed-${t.toLowerCase().replace(/\W+/g, '-')}.png`; l.href = cv.toDataURL('image/png'); l.click(); };
 }
 
+/* ---------- shared bits ---------- */
+const GLYPH = { BTC: '₿', ETH: 'Ξ', SOL: '◎' };
+const cg = c => `<i class="cg ${c.toLowerCase()}" title="${c}">${GLYPH[c] || '?'}</i>`;
+function pill(res) {
+  if (res.err) return '<span class="status u">Lookup failed</span>';
+  const [v, cls] = verdictOf(res);
+  const k = cls === 'hotc' ? 'x' : cls === 'okc' ? 's' : 'u';
+  return `<span class="status ${k}">${v === 'Xposed' ? '<img src="xposed-stamp.png" alt="Xposed">' : esc(v)}</span>`;
+}
+
+/* ---------- live format detection while typing ---------- */
+const KP = { hot: ['visible on chain', 'in the address'], cond: ['hidden until first spend', 'hash'], safe: ['none exists', 'no key'] };
+let detT;
+async function detect(v) {
+  const kp = $('keypath'), d = $('detect');
+  kp.className = 'keypath';
+  if (!v.trim()) { d.innerHTML = '<span class="det-chip idle">Waiting for an address</span>'; $('kpPub').textContent = '?'; $('kpHash').textContent = 'hash'; return; }
+  const r = await classify(v);
+  if (!r || r.err) { d.innerHTML = `<span class="det-chip bad">${esc(r ? r.err : '')}</span>`; return; }
+  kp.classList.add(r.st);
+  $('kpPub').textContent = KP[r.st][0]; $('kpHash').textContent = KP[r.st][1];
+  const msg = r.st === 'hot' ? 'key exposed by format alone' : r.st === 'safe' ? 'no private key' : 'needs a live check';
+  d.innerHTML = `<span class="det-chip">${cg(r.chain)} ${esc(r.type)} · <span class="${r.st === 'hot' ? 'hotc' : r.st === 'safe' ? 'okc' : 'midc'}">${msg}</span></span>`;
+}
+$('addr').addEventListener('input', e => { clearTimeout(detT); detT = setTimeout(() => detect(e.target.value), 120); });
+
 /* ---------- portfolio scan ---------- */
+let pfRows = [], pfTab = 'all';
+const pfList = () => [...new Set($('multi').value.split(/[\s,]+/).map(s => s.trim()).filter(Boolean))];
+async function drawChips() {
+  const list = pfList();
+  $('pfCount').textContent = `${Math.min(list.length, 20)} / 20${list.length > 20 ? ' (extra ignored)' : ''}`;
+  const cls = await Promise.all(list.slice(0, 20).map(classify));
+  $('chips').innerHTML = list.slice(0, 20).map((a, i) => { const r = cls[i];
+    return r && !r.err ? `<span class="chip">${cg(r.chain)}${esc(short(a))}<button type="button" data-a="${esc(a)}" aria-label="Remove">×</button></span>`
+      : `<span class="chip bad" title="${esc(r ? r.err : '')}">⚠ ${esc(short(a))}<button type="button" data-a="${esc(a)}" aria-label="Remove">×</button></span>`; }).join('');
+}
+$('multi').addEventListener('input', drawChips);
+$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('multi').value = pfList().filter(a => a !== b.dataset.a).join('\n'); drawChips(); };
+$('pfSample').onclick = () => { $('multi').value = ['bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr', '34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', '0x00000000219ab540356cBB839Cbe05303d7705Fa', 'GvGJW9XEV9eAtQEXNdxYsRhudXptNpScjU2QuFdZE4r5'].join('\n'); drawChips(); };
+$('pfClear').onclick = () => { $('multi').value = ''; pfRows = []; drawChips(); $('scanOut').innerHTML = '<div class="pf-empty"><div class="score-ring" style="--p:0"><span>–</span></div><p><b>Your exposure score appears here.</b></p></div>'; };
 async function scan() {
-  const list = [...new Set($('multi').value.split(/[\s,]+/).map(s => s.trim()).filter(Boolean))].slice(0, 20);
-  if (!list.length) return;
-  $('scan').disabled = true;
-  const rows = [];
+  const list = pfList().slice(0, 20);
+  if (!list.length) { $('multi').focus(); return; }
+  $('scan').disabled = true; $('prog').hidden = false; pfRows = []; pfTab = 'all';
   for (let i = 0; i < list.length; i++) {
     $('scanMsg').textContent = `Checking ${i + 1} of ${list.length}…`;
-    rows.push(await assess(list[i]));
-    drawScan(rows);
+    $('progBar').style.width = `${(i / list.length) * 100}%`;
+    pfRows.push(await assess(list[i]));
+    drawScan();
     await sleep(250);
   }
-  $('scanMsg').textContent = list.length === 20 ? 'Done. Only the first 20 addresses were scanned.' : 'Done.';
+  $('progBar').style.width = '100%';
+  $('scanMsg').textContent = `Done. ${list.length} address${list.length > 1 ? 'es' : ''} checked in your browser.`;
   $('scan').disabled = false;
 }
-function drawScan(rows) {
-  const ok = rows.filter(r => !r.err);
+function drawScan() {
+  const ok = pfRows.filter(r => !r.err);
   const exp = ok.filter(r => r.exposed).reduce((s, r) => s + usdOf(r), 0);
   const safe = ok.filter(r => r.exposed === false).reduce((s, r) => s + usdOf(r), 0);
-  const total = exp + safe;
-  $('scanOut').innerHTML = `<div class="figs"><div class="hot"><b>${money(exp)}</b>exposed</div><div><b>${money(safe)}</b>hidden or keyless</div><div><b>${total ? num(exp / total * 100) : 0}%</b>of scanned value exposed</div></div>
-  <div class="scroll"><table><thead><tr><th>Address</th><th>Type</th><th>Status</th><th class="r">Balance</th><th class="r">At risk</th></tr></thead><tbody>${rows.map(r => r.err
-    ? `<tr><td class="mono">${esc(short(r.a))}</td><td colspan="4" class="err">${esc(r.err)}</td></tr>`
-    : `<tr><td class="mono">${esc(short(r.a))}</td><td>${esc(r.chain)} ${esc(r.r.type)}</td><td class="${verdictOf(r)[1]}">${lbl(verdictOf(r)[0], 's')}</td><td class="r">${r.bal == null ? '–' : num(r.bal, 4)}</td><td class="r">${r.exposed ? money(usdOf(r)) : '$0'}</td></tr>`).join('')}</tbody></table></div>`;
+  const total = exp + safe, pct = total ? Math.round(exp / total * 100) : (ok.some(r => r.exposed) ? 100 : 0);
+  const by = ['BTC', 'ETH', 'SOL'].map(c => { const rs = ok.filter(r => r.chain === c); return { c, x: rs.filter(r => r.exposed).reduce((s, r) => s + usdOf(r), 0), s: rs.filter(r => r.exposed === false).reduce((s, r) => s + usdOf(r), 0), n: rs.length }; }).filter(b => b.n);
+  const max = Math.max(1, ...by.map(b => b.x + b.s));
+  const n = { all: pfRows.length, x: ok.filter(r => r.exposed).length, s: ok.filter(r => r.exposed === false).length, e: pfRows.filter(r => r.err || r.exposed == null).length };
+  const shown = pfRows.filter(r => pfTab === 'all' || (pfTab === 'x' ? !r.err && r.exposed : pfTab === 's' ? !r.err && r.exposed === false : r.err || r.exposed == null));
+  $('scanOut').innerHTML = `<div class="pf-top"><div class="score-ring" style="--p:${pct}" role="img" aria-label="${pct}% exposed"><span>${pct}%</span></div>
+    <div class="kpis"><div class="hot"><b>${money(exp)}</b>Xposed</div><div><b>${money(safe)}</b>hidden or keyless</div><div><b>${money(total)}</b>total scanned</div></div></div>
+  ${by.length ? `<div class="bychain">${by.map(b => `<div class="bc-row"><span>${cg(b.c)} ${b.n} addr</span><div class="bc-track" style="width:${Math.max(4, (b.x + b.s) / max * 100)}%"><div class="bc-x" style="flex:${b.x || 0}"></div><div class="bc-s" style="flex:${b.s || 0}"></div></div><span class="r">${money(b.x)}</span></div>`).join('')}
+    <div class="legend-dots"><span><i style="background:var(--hot)"></i>Xposed value</span><span><i style="background:var(--ok)"></i>Hidden or keyless</span></div></div>` : ''}
+  <div class="tabs"><div class="seg" id="pfTabs">${[['all', 'All'], ['x', 'Xposed'], ['s', 'Safe'], ['e', 'Unknown']].map(([k, t]) => `<button data-v="${k}" class="${pfTab === k ? 'on' : ''}">${t} ${n[k]}</button>`).join('')}</div>
+    <button type="button" class="ghost" id="pfCsv">Export CSV</button></div>
+  <div class="res-list">${shown.map(r => r.err
+    ? `<div class="res"><span>⚠</span><div><span class="mono">${esc(short(r.a))}</span><small class="err">${esc(r.err)}</small></div></div>`
+    : `<div class="res">${cg(r.chain)}<div><a class="mono" href="${esc(EXPLORER[r.chain](r.a))}" target="_blank" rel="noopener">${esc(short(r.a))}</a><small>${esc(r.r.type)}</small></div>${pill(r)}<div class="amt ${r.exposed ? 'hotc' : ''}">${r.exposed ? money(usdOf(r)) : '$0'}<small>${r.bal == null ? '–' : num(r.bal, 4) + ' ' + r.chain}</small></div></div>`).join('')}</div>`;
+  $('pfTabs').onclick = e => { const b = e.target.closest('button'); if (b) { pfTab = b.dataset.v; drawScan(); } };
+  $('pfCsv').onclick = () => {
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [['address', 'chain', 'type', 'status', 'balance', 'usd_at_risk'], ...pfRows.map(r => r.err ? [r.a, '', '', r.err, '', ''] : [r.a, r.chain, r.r.type, verdictOf(r)[0], r.bal ?? '', r.exposed ? usdOf(r).toFixed(2) : 0])].map(l => l.map(q).join(',')).join('\n');
+    const l = document.createElement('a'); l.download = 'pqxposed-portfolio.csv'; l.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); l.click(); URL.revokeObjectURL(l.href);
+  };
 }
 
 /* ---------- live whale leaderboard ---------- */
+const lb = { q: '', chain: 'ALL', status: 'ALL', sort: 'risk', dir: -1 };
+const SAT = { name: 'Satoshi (est., early P2PK)', chain: 'BTC', bal: STATS.satoshi, exposed: true, static: true, r: { st: 'hot', type: 'P2PK' } };
+function drawWhales() {
+  const all = [SAT, ...whaleRows];
+  const xs = all.filter(w => !w.err && w.exposed);
+  const xUsd = xs.reduce((s, w) => s + usdOf(w), 0), top = Math.max(1, ...xs.map(usdOf));
+  $('lbSum').innerHTML = `<div class="hot"><b>${money(xUsd)}</b>Xposed on this board</div><div><b>${xs.length} / ${all.length}</b>wallets Xposed</div><div><b>${all.filter(w => !w.err && w.exposed === false).length}</b>still hidden or keyless</div><div><b>${whaleRows.length < WHALES.length ? 'Loading…' : 'Live'}</b>read from chain</div>`;
+  const key = { risk: w => w.exposed && !w.err ? usdOf(w) : -1, bal: w => usdOf(w), name: w => w.name.toLowerCase() }[lb.sort];
+  const q = lb.q.toLowerCase();
+  const rows = all.slice().sort((p, o) => (key(p) > key(o) ? 1 : key(p) < key(o) ? -1 : 0) * lb.dir)
+    .filter(w => (lb.chain === 'ALL' || w.chain === lb.chain) && (lb.status === 'ALL' || (lb.status === 'X' ? w.exposed && !w.err : w.exposed === false)) && (!q || w.name.toLowerCase().includes(q) || (w.a || '').toLowerCase().includes(q)));
+  $('wb').innerHTML = rows.map((w, i) => `<tr><td><span class="rank ${lb.sort === 'risk' && lb.dir < 0 && lb.chain === 'ALL' && lb.status !== 'S' && !q ? 'r' + (i + 1) : ''}">${i + 1}</span></td>
+    <td><div class="who">${cg(w.chain)}<div><b>${esc(w.name)}</b>${w.a ? `<a class="mono" href="${esc(EXPLORER[w.chain](w.a))}" target="_blank" rel="noopener">${esc(short(w.a))}</a><button class="copy-a" data-a="${esc(w.a)}" aria-label="Copy address">copy</button>` : '<span class="src">~22,000 outputs</span>'}</div></div></td>
+    <td>${esc(w.chain)}</td><td>${pill(w)}</td><td class="r">${w.bal == null ? '–' : num(w.bal, 0) + ' ' + w.chain}</td>
+    <td class="r ${w.exposed && !w.err ? 'hotc' : ''}"><b>${w.exposed && !w.err ? money(usdOf(w)) : '$0'}</b>${w.exposed && !w.err ? `<div class="share"><i style="width:${Math.max(2, usdOf(w) / top * 100)}%"></i></div>` : ''}</td></tr>`).join('')
+    + (!rows.length ? '<tr><td colspan="6" class="src">No wallets match these filters.</td></tr>' : '')
+    + (whaleRows.length < WHALES.length ? `<tr><td colspan="6" class="src">Loading ${WHALES.length - whaleRows.length} more from the chain…</td></tr>` : '');
+}
+$('lbQ').oninput = e => { lb.q = e.target.value; drawWhales(); };
+for (const [id, k] of [['lbChain', 'chain'], ['lbStatus', 'status']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; lb[k] = b.dataset.v; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); drawWhales(); };
+document.querySelectorAll('.sort').forEach(b => b.onclick = () => {
+  lb.dir = lb.sort === b.dataset.s ? -lb.dir : (b.dataset.s === 'name' ? 1 : -1); lb.sort = b.dataset.s;
+  document.querySelectorAll('.sort').forEach(x => { x.classList.toggle('on', x === b); x.textContent = x.textContent.replace(/ [↑↓]$/, '') + (x === b ? (lb.dir < 0 ? ' ↓' : ' ↑') : ''); });
+  drawWhales();
+});
+$('wb').onclick = e => { const b = e.target.closest('.copy-a'); if (!b) return; navigator.clipboard?.writeText(b.dataset.a).then(() => { b.textContent = 'copied'; setTimeout(() => b.textContent = 'copy', 1200); }); };
 async function loadWhales() {
-  const sat = { name: 'Satoshi (est., early P2PK)', chain: 'BTC', bal: STATS.satoshi, exposed: true, static: true };
   whaleRows = [];
-  const draw = () => {
-    const rows = [sat, ...whaleRows].sort((p, q) => (q.exposed ? usdOf(q) : -1) - (p.exposed ? usdOf(p) : -1));
-    $('wb').innerHTML = rows.map((w, i) => `<tr><td>${i + 1}</td><td><b>${esc(w.name)}</b>${w.a ? `<br><a class="mono" href="${esc(EXPLORER[w.chain](w.a))}" target="_blank" rel="noopener">${esc(short(w.a))}</a>` : ''}</td><td>${esc(w.chain)}</td>
-      <td class="${w.err ? 'midc' : verdictOf(w)[1]}">${w.err ? 'Lookup failed' : lbl(verdictOf(w)[0], 's')}</td><td class="r">${w.bal == null ? '–' : num(w.bal, 0) + ' ' + w.chain}</td><td class="r ${w.exposed ? 'hotc' : ''}">${w.exposed ? money(usdOf(w)) : '$0'}</td></tr>`).join('')
-      + (whaleRows.length < WHALES.length ? `<tr><td colspan="6" class="src">Loading ${WHALES.length - whaleRows.length} more from the chain…</td></tr>` : '');
-  };
-  draw();
+  drawWhales();
   for (let i = 0; i < WHALES.length; i += 3) {
     const got = await Promise.all(WHALES.slice(i, i + 3).map(async w => {
       const r = await assess(w.addr);
       return { ...r, name: w.name, a: w.addr, err: r.err || (r.live ? null : r.fail) };
     }));
-    whaleRows.push(...got); draw();
+    whaleRows.push(...got); drawWhales();
   }
   if (current) renderResult(), renderTimer();
 }
+
+/* ---------- per-chain playbooks ---------- */
+const CHAINS = [
+  { k: 'BTC', cls: 'btc', n: 'Bitcoin', model: 'Hash hides the key until you spend. Taproot and P2PK show it always.', urg: 2, ex: '34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo' },
+  { k: 'ETH', cls: 'eth', n: 'Ethereum', model: 'Hidden until your first sent transaction, then public forever.', urg: 2, ex: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' },
+  { k: 'SOL', cls: 'sol', n: 'Solana', model: 'The address is the public key. Every wallet is exposed from day one.', urg: 3, ex: 'GvGJW9XEV9eAtQEXNdxYsRhudXptNpScjU2QuFdZE4r5' },
+];
+$('playbook').innerHTML = CHAINS.map(c => `<article class="sc ${c.cls}"><div class="sc-head"><div class="sc-glyph">${GLYPH[c.k]}</div><h3>${c.n}</h3><p>${esc(c.model)}</p>
+  <div class="urg">Urgency ${[1, 2, 3].map(i => `<i class="${i <= c.urg ? 'on' : ''}"></i>`).join('')} ${['', 'low', 'medium', 'high'][c.urg]}</div></div>
+  <div class="sc-body"><div class="sc-prog" data-c="${c.k}">0 of ${PLAYBOOK[c.k].length} done</div>
+  <ul class="todo">${PLAYBOOK[c.k].map(s => `<li><label><input type="checkbox" data-c="${c.k}"><span>${esc(s)}</span></label></li>`).join('')}</ul>
+  <a class="btn cta-ghost" href="#check" data-try="${c.ex}">Check a ${c.n} address</a></div></article>`).join('');
+$('playbook').addEventListener('change', e => { const c = e.target.dataset.c; if (!c) return; const all = $('playbook').querySelectorAll(`input[data-c="${c}"]`); $('playbook').querySelector(`.sc-prog[data-c="${c}"]`).textContent = `${[...all].filter(x => x.checked).length} of ${all.length} done`; });
+$('playbook').addEventListener('click', e => { const a = e.target.closest('[data-try]'); if (!a) return; $('addr').value = ''; $('addr').placeholder = `e.g. ${a.dataset.try}`; detect(''); setTimeout(() => $('addr').focus(), 400); });
+
+/* ---------- GitHub stats (public API, no address involved) ---------- */
+fetch('https://api.github.com/repos/meemimos/pqxposed').then(r => r.ok ? r.json() : null).then(j => {
+  if (!j) return;
+  const v = { stars: j.stargazers_count, forks: j.forks_count, issues: j.open_issues_count };
+  document.querySelectorAll('[data-gh]').forEach(el => el.textContent = num(v[el.dataset.gh] ?? 0));
+}).catch(() => {});
+$('copyRun').onclick = () => navigator.clipboard?.writeText($('runCmd').textContent).then(() => { $('copyRun').textContent = 'Copied'; setTimeout(() => $('copyRun').textContent = 'Copy', 1400); });
+
 
 /* ---------- static sections, prices ---------- */
 function renderTicker() {
   $('tickUsd').textContent = money(STATS.btcExposedP11 * price.BTC);
   $('tickBtc').textContent = `${num(STATS.btcExposedP11 / 1e6, 1)}M BTC`;
 }
+function renderPricebar(live) {
+  for (const el of document.querySelectorAll('.pb-i')) {
+    const c = el.dataset.c, p = price[c], ch = price.chg?.[c];
+    el.querySelector('.pb-p').textContent = `$${num(p, p < 1000 ? 2 : 0)}`;
+    const ce = el.querySelector('.pb-c');
+    ce.textContent = ch == null ? '' : `${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(2)}%`;
+    ce.className = `pb-c ${ch == null ? '' : ch >= 0 ? 'up' : 'down'}`;
+  }
+  $('pricebar').classList.toggle('stale', !live);
+  $('pbSrc').textContent = live ? `CoinGecko · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : `Snapshot ${price.asOf}`;
+}
 async function loadPrices() {
+  let live = false;
   try {
-    price = { ...price, ...(await api.prices()) };
-    $('priceNote').textContent = `Live prices from CoinGecko: BTC $${num(price.BTC)}, ETH $${num(price.ETH)}, SOL $${num(price.SOL, 2)}.`;
+    price = { ...price, ...(await api.prices()) }; live = true;
+    $('priceNote').textContent = `Valued at live CoinGecko prices. BTC $${num(price.BTC)}.`;
   } catch {
     $('priceNote').textContent = `Live prices unavailable; using ${price.asOf} closes (BTC $${num(price.BTC)}).`;
   }
+  renderPricebar(live);
   renderTicker();
   if (current) { renderResult(); renderTimer(); renderClock(); renderBip(); renderBadge(); }
+  if (whaleRows.length) drawWhales();
+  if (pfRows.length) drawScan();
 }
+setInterval(() => { if (!document.hidden) loadPrices(); }, 60000);
 const RULES = [['Solana wallet', 'Base58, on the Ed25519 curve', 'Always', 'The address is the public key.'], ['Solana PDA', 'Base58, off the curve', 'No key', 'No private key exists; risk sits with the program authority.'], ['Bitcoin P2PK', 'Raw public key (early coinbase)', 'Always', 'Coins are locked straight to the key.'], ['Bitcoin Taproot', 'bc1p…', 'Always', 'The output key is in the address.'], ['Bitcoin P2PKH / P2WPKH', '1… / bc1q… (short)', 'After first spend', 'A hash hides the key until a signature reveals it.'], ['Bitcoin P2SH / P2WSH', '3… / bc1q… (long)', 'After first spend', 'Spending reveals the script and its keys.'], ['Ethereum account', '0x…', 'After first send', 'The key can be recovered from any signed transaction.'], ['Ethereum contract', '0x… with code', 'No key', 'Contracts have no private key.']];
 $('rules').innerHTML = RULES.map(r => `<tr>${r.map((c, i) => `<td${i === 2 ? ` class="${c === 'Always' ? 'hotc' : c === 'No key' ? 'okc' : 'midc'}" style="font-weight:600"` : ''}>${esc(c)}</td>`).join('')}</tr>`).join('');
 for (const c of document.querySelectorAll('.stack td')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i++; c.dataset.l = c.closest('table').rows[0].cells[i].textContent; }
-$('playbook').innerHTML = Object.entries({ Solana: 'SOL', Bitcoin: 'BTC', Ethereum: 'ETH' }).map(([n, k]) => `<div><h3>${n}</h3><ol class="steps">${PLAYBOOK[k].map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`).join('');
 $('sources').innerHTML = SOURCES.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('');
-$('srcs').textContent = [...new Set(Object.values(api.SOURCES).join(' + ').split(' + '))].join(', ');
+const HOSTS = [...new Set(Object.values(api.SOURCES).join(' + ').split(' + '))];
+$('srcs').textContent = HOSTS.join(', ');
+$('flHosts').textContent = HOSTS.filter(h => h !== 'api.coingecko.com').join(', ');
 
 const EX = [['Solana wallet', 'GvGJW9XEV9eAtQEXNdxYsRhudXptNpScjU2QuFdZE4r5'], ['Solana PDA', '6Xichf7e3g1Qe7DUh5bV6SNgnz3GHj4vqqrVBSq2phoy'], ['Taproot', 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr'], ['Binance cold', '34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo'], ['vitalik.eth', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045']];
 $('ex').innerHTML = EX.map((e, i) => `<button type="button" class="ghost" data-i="${i}">${esc(e[0])}</button>`).join('');
-$('ex').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('addr').value = EX[b.dataset.i][1]; check($('addr').value); };
+$('ex').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('addr').value = EX[b.dataset.i][1]; detect($('addr').value); check($('addr').value); };
 $('f').onsubmit = e => { e.preventDefault(); check($('addr').value); };
 $('addr').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); check($('addr').value); } });
 $('scan').onclick = scan;
+$('hf').onsubmit = e => {
+  e.preventDefault();
+  const v = $('haddr').value.trim();
+  $('check').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (!v) { $('addr').focus(); return; }
+  $('addr').value = v; detect(v); check(v);
+};
 
 renderTicker();
 loadPrices();
 loadWhales();
+
+/* ---------- sources modal (footer link) ---------- */
+const srcModal = $('srcModal');
+const openSources = e => { e?.preventDefault(); srcModal.showModal(); };
+$('srcOpen').onclick = openSources;
+$('srcClose').onclick = () => srcModal.close();
+srcModal.onclick = e => { if (e.target === srcModal) srcModal.close(); };
+if (location.hash === '#sources') openSources();

@@ -1,0 +1,19 @@
+// Pre-built leaderboard: computed at the edge at most every 15 minutes and shared by every visitor.
+// Only public whale addresses from data.js are looked up here. No visitor data is involved.
+import { assess } from '../assess.js';
+import { WHALES } from '../data.js';
+import { json } from './_util.js';
+export const config = { runtime: 'edge' };
+export default async function handler() {
+  const rows = [];
+  for (let i = 0; i < WHALES.length; i += 3) {
+    rows.push(...await Promise.all(WHALES.slice(i, i + 3).map(async w => {
+      const r = await assess(w.addr);
+      return { a: w.addr, name: w.name, chain: r.chain || w.chain, bal: r.bal, exposed: r.exposed, contract: !!r.contract, keyIn: !!r.keyIn, live: !!r.live,
+        r: r.r ? { st: r.r.st, type: r.r.type } : null, err: r.err || (r.live ? null : r.fail || 'Lookup failed') };
+    })));
+  }
+  const ok = rows.filter(r => !r.err).length;
+  if (ok < rows.length / 2) return json({ error: 'busy' }, 503);
+  return json({ updated: new Date().toISOString(), rows }, 200, 'public, s-maxage=900, stale-while-revalidate=3600');
+}

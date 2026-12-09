@@ -71,6 +71,20 @@ No build step. Plain HTML, CSS and ES modules:
 | `data/intel/intel.json` | PQIntel items. `node scripts/pqintel.mjs build` regenerates `/intel` pages, `feed.xml` and `latest.json` |
 | `app.js` | UI |
 
+## Tests
+
+Node 22 or newer, nothing to install:
+
+```sh
+npm test                            # every offline tests/*.test.mjs, via node --test
+node --test tests/assess.test.mjs   # a single file
+npm run test:p2pk                   # P2PK dataset generator and the committed data/p2pk check
+```
+
+`node --test` is the only runner for `npm test`. `fetch` is mocked in every test, so they run offline and never hit a real explorer. Address-format vectors live in `tests/core.test.mjs`; add one whenever you touch `core.js`. The standalone script tests (`core`, `intel`, `known-keys`) print a PASS or FAIL line per check and exit non-zero on failure, so `node --test` counts each as one test and they still work on their own with `node tests/<file>`.
+
+A new `tests/*.test.mjs` file is picked up by `npm test` automatically. `tests/p2pk-dataset.test.mjs` is the one exception, kept out on purpose: its last check fails until the `data/p2pk/` dataset is committed and `PINNED_HEIGHT` is set, so it runs on its own with `npm run test:p2pk`.
+
 ## Contributing
 
 PRs welcome. Good places to start:

@@ -38,7 +38,7 @@ async function check(a) {
   $('out').innerHTML = '<div class="empty">Reading the chain…</div>';
   const res = await assess(a);
   $('go').disabled = false;
-  if (res.err) { $('out').innerHTML = `<div class="verdict midc" style="font-size:30px">Can't read that</div><p>${esc(res.err)}</p>`; $('tools').hidden = true; return; }
+  if (res.err) { $('out').innerHTML = `<div class="verdict midc" style="font-size:30px">${res.testnet ? 'Testnet address' : "Can't read that"}</div><p>${esc(res.err)}</p>`; $('tools').hidden = true; return; }
   current = res;
   renderResult();
   if ($('retry')) $('retry').onclick = () => check(a);

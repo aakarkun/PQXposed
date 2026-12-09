@@ -8,13 +8,13 @@
 .ilist{display:grid;gap:14px;margin-top:14px}
 .icard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .icard[hidden]{display:none}
-.icard h3{font-size:19px;margin:8px 0 6px}.icard h3 a{color:var(--ink);text-decoration:none}.icard h3 a:hover{color:var(--hot);text-decoration:underline}
+.icard h3,.icard h1{font-size:19px;margin:8px 0 6px}.icard h3 a,.icard h1 a{color:var(--ink);text-decoration:none}.icard h3 a:hover,.icard h1 a:hover{color:var(--hot);text-decoration:underline}
 .icard p{margin:0;color:var(--mute)}
 .imeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--mute)}.imeta b{color:var(--ink)}
 .ichip,.itag{display:inline-flex;align-items:center;gap:4px;font:500 12px/1.4 "Overpass Mono",ui-monospace,monospace;letter-spacing:.02em}
 .ichip img{width:16px;height:16px}
-.ichip::before{content:"[";opacity:.6}.ichip::after{content:"]";opacity:.6}.itag{color:var(--hot);opacity:.85}
-.iitem{max-width:820px}.iitem .icard{padding:22px}.iitem .icard h3{font-size:clamp(22px,3vw,28px)}.iitem .icard p{font-size:17px}
+.ichip::before{content:"[";opacity:.6}.ichip::after{content:"]";opacity:.6}.itag{color:var(--hot)}
+.iitem{max-width:820px}.iitem .icard{padding:22px}.iitem .icard h1{font-size:clamp(22px,3vw,28px)}.iitem .icard p{font-size:17px}
 .iitem .row{margin-top:16px}
 /* Layout: Latest is the main column, Essential reads a right rail. On phones the rail becomes a "Start here" strip. */
 .ilayout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}

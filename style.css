@@ -365,3 +365,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .hero .prompt{color:#B9BDD0}
 @keyframes cur{50%{opacity:0}}
 .typing .prompt{visibility:hidden}
+/* keyboard and screen-reader pass (#9) */
+.skip{position:absolute;left:12px;top:-80px;z-index:20;background:#FF2D8A;color:#0A0B10;font-weight:800;padding:10px 16px;border-radius:8px;text-decoration:none}.skip:focus{top:12px}
+main:focus{outline:none}
+.sort:focus-visible,.copy-a:focus-visible,.lb-refresh:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.chipbox:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.fl-node.gone{opacity:1}.fl-node.gone>span,.fl-node.gone b{opacity:.6}
+.site-foot p a{text-decoration:underline}
+.site-foot h3{color:#F5F6FA;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 12px}

@@ -333,9 +333,23 @@ $('copyRun').onclick = () => navigator.clipboard?.writeText($('runCmd').textCont
 
 
 /* ---------- static sections, prices ---------- */
+// Headline BTC figure: live from the Xposure index (Glassnode); baked-in fallback with its date.
+const fmtDay = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+// Name who we read the figure from: Glassnode directly, or "Glassnode, via <site>" for a report about it.
+const srcLabel = url => { try { const h = new URL(url).hostname.replace(/^www\./, '').split('.').slice(-2, -1)[0]; return /glassnode/i.test(h) ? 'Glassnode' : `Glassnode, via ${h[0].toUpperCase()}${h.slice(1)}`; } catch { return 'Glassnode'; } };
+const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(new Date(d + 'T00:00:00Z'));
+let btcExp = { ...STATS.btcExposed, live: false };
+fetch('/data/xposure/latest.json').then(r => r.ok ? r.json() : null).then(j => {
+  const b = j && j.btc;
+  if (b && b.exp > 0) { btcExp = { v: b.exp, src: srcLabel(b.src), asOf: isDay(b.asOf) ? b.asOf : STATS.btcExposed.asOf, live: true }; renderTicker(); }
+}).catch(() => {});
 function renderTicker() {
-  $('tickUsd').textContent = money(STATS.btcExposedP11 * price.BTC);
-  $('tickBtc').textContent = `${num(STATS.btcExposedP11 / 1e6, 1)}M BTC`;
+  $('tickUsd').textContent = money(btcExp.v * price.BTC);
+  $('tickBtc').textContent = `${num(btcExp.v / 1e6, 2)}M BTC`;
+  $('tickSrc').textContent = `at risk (${btcExp.src}, as of ${fmtDay(btcExp.asOf)})`;
+  const st = STATS.btcStructural;
+  $('tickStruct').textContent = `${num(st.v / 1e6, 2)}M BTC`;
+  $('tickStructSrc').textContent = `exposed by design, incl. Satoshi (${st.src}, as of ${fmtDay(st.asOf)})`;
 }
 function renderPricebar(live) {
   for (const el of document.querySelectorAll('.pb-i')) {

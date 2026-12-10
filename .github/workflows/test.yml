@@ -1,0 +1,25 @@
+name: P2PK tests
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions: { contents: read }
+jobs:
+  p2pk-dataset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # Unit tests run in ci.yml (npm test). This adds the P2PK dataset checks: generator, integrity,
+      # pinned height and sha256, per-shard size budget, and spot checks on known keys. Offline only.
+      - run: node tests/p2pk-dataset.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: node tests/e2e/p2pk.e2e.mjs

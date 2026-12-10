@@ -27,7 +27,8 @@ export function validRpc(chain, body) {
     && Array.isArray(body.params) && rules[body.method](body.params));
 }
 
-// Esplora paths api.js asks for: one mainnet address, optionally its tx history page.
+// Esplora paths api.js asks for: one mainnet address, optionally its tx history page, or one
+// script's stats by its plain sha256 (P2PK lookups, see p2pk.js).
 const BTC_ADDR = '(?:bc1[02-9ac-hj-np-z]{8,87}|BC1[02-9AC-HJ-NP-Z]{8,87}|[13][1-9A-HJ-NP-Za-km-z]{25,34})';
-const BTC_PATH = new RegExp(`^/address/${BTC_ADDR}(?:/txs/chain(?:/[0-9a-f]{64})?)?$`);
+const BTC_PATH = new RegExp(`^(?:/address/${BTC_ADDR}(?:/txs/chain(?:/[0-9a-f]{64})?)?|/scripthash/[0-9a-f]{64})$`);
 export const validBtcPath = p => typeof p === 'string' && BTC_PATH.test(p);

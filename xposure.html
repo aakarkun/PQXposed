@@ -36,7 +36,7 @@
   <span class="pb-src" id="pbSrc">CoinGecko</span>
 </div></div><div class="wrap nrow">
   <a class="logo" href="/"><img class="logo-img" src="logo-white.png" alt="PQXposed" width="720" height="203"></a>
-  <div class="links"><a href="/#check">Check</a><a href="/#portfolio">Portfolio</a><a href="/#whales">Leaderboard</a><a href="/xposure" aria-current="page" style="color:#FF6FB5;font-weight:700">Xposure</a><a href="/intel">PQIntel</a><a href="/#safe">Get safe</a><a href="/#privacy">Privacy</a><a href="/#open">Open source</a></div>
+  <div class="links"><a href="/#check">Check</a><a href="/#portfolio">Portfolio</a><a href="/#whales">Leaderboard</a><a href="/xposure" aria-current="page" style="color:#FF6FB5;font-weight:700">Xposure</a><a href="/readiness">Readiness</a><a href="/intel">PQIntel</a><a href="/#safe">Get safe</a><a href="/#privacy">Privacy</a><a href="/#open">Open source</a></div>
   <a class="gh-btn" href="https://github.com/meemimos/pqxposed" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>Star</span><b class="gh-count" data-gh="stars">–</b><span class="sr">PQXposed on GitHub</span></a>
 </div></nav>
 
@@ -74,6 +74,22 @@
   <div id="pkTip" class="tip"></div>
 </div></section>
 
+<section class="band" id="qday" style="padding-top:0"><div class="wrap panel" style="position:relative">
+  <p class="prompt">q-day-progress<i>//</i>estimates vs hardware<i>//</i><span id="qdUpd">–</span></p>
+  <h2 style="margin:0 0 4px;font-size:19px">How close is a quantum computer that can break a key?</h2>
+  <p class="sm" style="margin:0">Physical qubits estimated to break one 256-bit elliptic-curve key, against the largest superconducting chips built. Log scale.</p>
+  <div class="kpis qd-kpis">
+    <div class="kpi"><span>Qubits needed</span><b id="qdNeed">–</b><span id="qdNeedS">–</span></div>
+    <div class="kpi"><span>Largest chip</span><b id="qdChip">–</b><span id="qdChipS">–</span></div>
+    <div class="kpi"><span>Gap</span><b id="qdGap">–</b><span>more qubits needed</span></div>
+  </div>
+  <div class="lg" style="margin-top:14px"><span><i style="background:#FF2D8A"></i>Estimate (surface code)</span><span><i style="background:#8B7CFF"></i>Estimate (other codes)</span><span><i style="background:#22D3A6"></i>Largest chips</span></div>
+  <svg id="qdChart" viewBox="0 0 1180 300" style="width:100%;height:auto;display:block;margin-top:10px" role="img" aria-label="Qubit estimates against chip sizes"></svg>
+  <div id="qdTip" class="tip"></div>
+  <div class="qd-key"><div class="sm">Largest elliptic-curve key broken on quantum hardware: <b class="hotc" id="qdBits">–</b> of 256 bits</div><div class="bar" id="qdBar"></div><div class="sm" id="qdBy"></div></div>
+  <p class="sm" style="margin-top:10px">Estimates assume different hardware and run times, so they are not like for like. Bitcoin, Ethereum and Solana keys are 256 bits. <span id="qdSrc"></span></p>
+</div></section>
+
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2>By chain</h2>
   <div class="cards">
@@ -104,6 +120,7 @@
   <ul>
     <li><b>Bitcoin:</b> Glassnode's published count of BTC whose public key is visible on chain (P2PK and Taproot outputs, plus addresses that have spent). Their data API is paid, so we add each new figure they publish. <span id="mBtc"></span></li>
     <li><b>P2PK keys:</b> every Bitcoin output paid straight to a public key, read block by block from a full node (<a href="https://github.com/meemimos/pqxposed/blob/main/scripts/p2pk-dataset.mjs">script</a>). Each key is counted once, from the first block it appeared in. Counts only: the BTC figure is Glassnode's.</li>
+    <li><b>Q-day progress:</b> published estimates of the physical qubits needed to break one 256-bit elliptic-curve key, the largest superconducting chips announced, and the largest elliptic-curve key broken on real quantum hardware. Curated by hand in <a href="/data/xposure/qday.json">qday.json</a>, one source per point.</li>
     <li><b>Ethereum:</b> the <span id="mEthN">250</span> largest accounts by balance (Blockscout). An account counts as exposed if it is a regular wallet that has sent at least one transaction. Contracts (staking deposit, bridges, WETH) have no private key, so the % is taken over wallet-held ETH only.</li>
     <li><b>Solana:</b> the largest circulating accounts (Solana RPC <code>getLargestAccounts</code>). An account counts as exposed if its address is on the Ed25519 curve, because then the address is the public key.</li>
     <li><b>USD</b> uses CoinGecko prices at snapshot time. The headline is a floor: ETH and SOL only cover the largest holders.</li>
@@ -124,6 +141,7 @@
       <li><a href="/#portfolio">Portfolio scan</a></li>
       <li><a href="/#whales">Whale leaderboard</a></li>
       <li><a href="/xposure">Blockchain Xposure index</a></li>
+      <li><a href="/readiness">PQ readiness scoreboard</a></li>
       <li><a href="/#safe">Get-safe playbooks</a></li>
     </ul></nav>
     <nav aria-label="Resources"><h3>Resources</h3><ul>
@@ -146,6 +164,7 @@
 <p id="srStatus" class="sr" role="status"></p>
 <script type="module" src="xposure.js"></script>
 <script type="module" src="p2pk-chart.js"></script>
+<script type="module" src="qday.js"></script>
 <script type="module" src="/type.js"></script>
 </body>
 </html>

@@ -8,12 +8,15 @@ import { knownKey, p2pkScript, scripthash } from './p2pk.js';
 export const P2PK_NOTE = 'Coins are held in a pay-to-public-key (P2PK) output, so the key is in plain view.';
 export const P2PK_SPENT_NOTE = 'This key was paid in a pay-to-public-key (P2PK) output, so it is in plain view.';
 
+// States whose key is public from the address format alone: P2PK, Solana wallets and Taproot.
+export const keyAlwaysIn = st => st === 'hot' || st === 'taproot_exposed';
+
 // opts.knownKeys = false skips the dataset (used by the page-load leaderboard fallback, which must not
 // fetch it). A legacy address that would otherwise read as Hidden is then reported as unknown.
 export async function assess(a, opts = {}) {
   const r = await classify(a);
   if (!r || r.err) return { a, err: r ? r.err : 'Empty', ...(r && r.testnet ? { testnet: true } : {}) };
-  const res = { a, r, chain: r.chain, bal: null, exposed: null, keyIn: r.st === 'hot', live: false, note: '' };
+  const res = { a, r, chain: r.chain, bal: null, exposed: null, keyIn: keyAlwaysIn(r.st), state: r.st, live: false, note: '' };
   try {
     if (r.chain === 'SOL') {
       res.exposed = r.st !== 'safe';
@@ -62,7 +65,7 @@ export async function assess(a, opts = {}) {
     res.fail = res.busy ? 'Block explorers are busy right now' : e.message;
     res.what = e.what || (res.busy ? 'Blockchain API busy' : 'Blockchain API unavailable');
     // Only the address format can still decide. Otherwise the result is unknown, never Hidden.
-    res.exposed = r.st === 'hot' || res.keyIn ? true : r.st === 'safe' ? false : null;
+    res.exposed = keyAlwaysIn(r.st) || res.keyIn ? true : r.st === 'safe' ? false : null;
     res.bal = null; delete res.p2pk;
   }
   return res;

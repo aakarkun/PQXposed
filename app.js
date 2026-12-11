@@ -1,6 +1,6 @@
 import { classify } from './core.js';
 import * as api from './api.js';
-import { assess } from './assess.js';
+import { assess, keyAlwaysIn } from './assess.js';
 import { satoshiEra } from './p2pk.js';
 import { SNAPSHOT_PRICES, STATS, WHALES, QDAY_MARKS, PLAYBOOK } from './data.js';
 
@@ -101,7 +101,7 @@ function renderResult() {
   <div class="figs"><div><b>${res.bal == null ? '–' : num(res.bal, 4) + ' ' + r.chain}</b>balance now</div><div class="${hot ? 'hot' : ''}"><b>${hot ? money(u) : '$0'}</b>at risk on Q-day</div><div class="${hot ? 'hot' : ''}" id="timer"><b>–</b>key exposed for</div></div>
   <p>${esc(vs)}</p>
   <details class="more"><summary>Why</summary><p>${esc(r.why)}</p></details>
-  <details class="more"><summary>How to get safe</summary><ol class="steps">${PLAYBOOK[r.chain].map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>
+  <details class="more"><summary>How to get safe</summary><ol class="steps">${(PLAYBOOK[r.st] || PLAYBOOK[r.chain]).map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>
   <p class="src">${res.live ? `Live from ${esc(api.SOURCES[r.chain])}` : 'Offline check'} · <a href="${esc(EXPLORER[r.chain](res.a))}" target="_blank" rel="noopener">View in explorer</a></p>`;
 }
 function renderTimer() {
@@ -196,7 +196,7 @@ function pill(res) {
 }
 
 /* ---------- live format detection while typing ---------- */
-const KP = { hot: ['visible on chain', 'in the address'], cond: ['hidden until first spend', 'hash'], safe: ['none exists', 'no key'] };
+const KP = { hot: ['visible on chain', 'in the address'], taproot_exposed: ['visible on chain', 'in the address'], cond: ['hidden until first spend', 'hash'], safe: ['none exists', 'no key'] };
 let detT;
 async function detect(v) {
   const kp = $('keypath'), d = $('detect');
@@ -204,10 +204,10 @@ async function detect(v) {
   if (!v.trim()) { d.innerHTML = '<span class="det-chip idle">Waiting for an address</span>'; $('kpPub').textContent = '?'; $('kpHash').textContent = 'hash'; return; }
   const r = await classify(v);
   if (!r || r.err) { d.innerHTML = `<span class="det-chip bad">${esc(r ? r.err : '')}</span>`; return; }
-  kp.classList.add(r.st);
+  kp.classList.add(r.st === 'taproot_exposed' ? 'hot' : r.st);
   $('kpPub').textContent = KP[r.st][0]; $('kpHash').textContent = KP[r.st][1];
-  const msg = r.st === 'hot' ? 'key exposed by format alone' : r.st === 'safe' ? 'no private key' : 'needs a live check';
-  d.innerHTML = `<span class="det-chip">${cg(r.chain)} ${esc(r.type)} · <span class="${r.st === 'hot' ? 'hotc' : r.st === 'safe' ? 'okc' : 'midc'}">${msg}</span></span>`;
+  const msg = r.st === 'taproot_exposed' ? 'Taproot: key is in the address' : r.st === 'hot' ? 'key exposed by format alone' : r.st === 'safe' ? 'no private key' : 'needs a live check';
+  d.innerHTML = `<span class="det-chip">${cg(r.chain)} ${esc(r.type)} · <span class="${keyAlwaysIn(r.st) ? 'hotc' : r.st === 'safe' ? 'okc' : 'midc'}">${msg}</span></span>`;
 }
 $('addr').addEventListener('input', e => { clearTimeout(detT); detT = setTimeout(() => detect(e.target.value), 120); });
 

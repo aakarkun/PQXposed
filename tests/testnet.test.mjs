@@ -17,7 +17,7 @@ test('assess() rejects testnet addresses without any network call', async () => 
     for (const a of TESTNET) {
       const res = await assess(a);
       assert.equal(res.testnet, true, a);
-      assert.match(res.err, /testnet/i, a);
+      assert.match(res.err, /testnet\/signet/, a);
       assert.equal(res.chain, undefined, a);
     }
   } finally {

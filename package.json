@@ -1,6 +1,7 @@
 {
   "name": "pqxposed",
   "private": true,
+  "engines": { "node": ">=22" },
   "type": "module",
   "description": "Static site plus a few stateless edge functions in /api. No build step, no dependencies.",
   "scripts": {

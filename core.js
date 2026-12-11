@@ -10,8 +10,8 @@ const CS='qpzry9x8gf2tvdw0s3jn54khce6mua7l';
 function bech(s){s=s.toLowerCase();const p=s.lastIndexOf('1');if(p<1||s.length>90)return null;const hrp=s.slice(0,p),d=[];for(const c of s.slice(p+1)){const i=CS.indexOf(c);if(i<0)return null;d.push(i)}const G=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3];let chk=1;const v=[...[...hrp].map(c=>c.charCodeAt(0)>>5),0,...[...hrp].map(c=>c.charCodeAt(0)&31),...d];for(const x of v){const b=chk>>>25;chk=((chk&0x1ffffff)<<5)^x;for(let i=0;i<5;i++)if((b>>>i)&1)chk^=G[i]}const enc=chk===1?'bech32':chk===0x2bc830a3?'bech32m':null;if(!enc)return null;const data=d.slice(0,-6);const ver=data[0];let acc=0,bits=0;const prog=[];for(const x of data.slice(1)){acc=(acc<<5)|x;bits+=5;while(bits>=8){bits-=8;prog.push((acc>>bits)&255)}}return{hrp,ver,enc,len:prog.length}}
 async function sha(b){return new Uint8Array(await crypto.subtle.digest('SHA-256',b))}
 async function b58check(s){const b=b58(s);if(!b||b.length<5)return null;const body=b.slice(0,-4),h=await sha(await sha(body));for(let i=0;i<4;i++)if(h[i]!==b[b.length-4+i])return null;return body}
-// Testnet coins have no value and live on a different chain, so they are never looked up.
-const testnet=()=>({err:'This is a Bitcoin testnet address. PQXposed only checks mainnet addresses, so it was not looked up.',testnet:true});
+// Testnet and signet coins have no value and live on a different chain, so they are never looked up.
+const testnet=()=>({err:'This is a Bitcoin testnet/signet address. PQXposed only checks mainnet addresses, so it was not looked up.',testnet:true});
 async function classify(raw){
   const a=raw.trim();if(!a)return null;
   if(/^(0[23][0-9a-f]{64}|04[0-9a-f]{128})$/i.test(a))return{chain:'BTC',type:'Raw public key (P2PK)',st:'hot',why:'This is the public key itself. Coins paid to it as P2PK sit with the key in plain view, like Satoshi-era coinbase outputs.'};

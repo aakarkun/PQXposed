@@ -15,6 +15,15 @@ const SECRETS = {
   'WIF key': 'K' + Array.from({ length: 51 }, (_, i) => B58[(i * 7 + 3) % 58]).join(''),
   'xprv': 'xprv' + Array.from({ length: 107 }, (_, i) => B58[(i * 5 + 1) % 58]).join(''),
   'seed phrase': 'abandon ability able about above absent absorb abstract absurd abuse access accident',
+  'BIP38 encrypted key': '6P' + Array.from({ length: 56 }, (_, i) => B58[(i * 3 + 5) % 58]).join(''),
+  'mini key, 22 chars': 'S' + Array.from({ length: 21 }, (_, i) => B58[(i * 11 + 2) % 58]).join(''),
+  'mini key, 30 chars': 'S' + Array.from({ length: 29 }, (_, i) => B58[(i * 13 + 4) % 58]).join(''),
+  'seed, 3 words, spaces': 'abandon ability able',
+  'seed, 3 words, plus signs': 'abandon+ability+able',
+  'seed, 3 words, %20': 'abandon%20ability%20able',
+  'yprv': 'yprv' + Array.from({ length: 107 }, (_, i) => B58[(i * 5 + 2) % 58]).join(''),
+  'zprv': 'zprv' + Array.from({ length: 107 }, (_, i) => B58[(i * 5 + 3) % 58]).join(''),
+  'tprv': 'tprv' + Array.from({ length: 107 }, (_, i) => B58[(i * 5 + 4) % 58]).join(''),
 };
 
 // Static server that sends the same headers as vercel.json (CSP included), minus upgrade-insecure-requests which breaks plain http.
@@ -96,7 +105,8 @@ try {
     await x.p.fill('#addr', BTC_P2WPKH); await x.p.click('#go');
     await x.p.waitForSelector('#out > .vbar--na[role=status]:not(.vbar--busy)', { timeout: 15000 });
     const txt = await x.p.textContent('#out');
-    assert.match(txt, /Can't tell yet: we couldn't check this address\./);
+    assert.match(txt, /Can't tell yet: block explorers are busy right now\./);
+    assert.ok(await x.p.isVisible('#retry') && await x.p.locator('#out details summary').textContent() === 'What failed');
     assert.doesNotMatch(txt, /Safe for now|Hidden for now|Copy summary|Copy link/); // never green, nothing to share
     assert.ok(await x.p.isVisible('#retry'));
     assert.equal(await x.p.locator('#out > .vbar').evaluate(el => getComputedStyle(el).borderTopColor), 'rgb(138, 143, 168)'); // --mute, not --ok

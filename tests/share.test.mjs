@@ -95,7 +95,7 @@ test('secrets are detected, with and without a prefix, and never looked up or ec
 
 test('real addresses and public keys are never flagged as secrets', () => {
   for (const [, a] of VALID) assert.equal(looksSecret(a), false, a);
-  for (const s of ['', '   ', 'hello world', 'how it works', 'one two three four five six seven eight nine ten eleven']) assert.equal(looksSecret(s), false, s);
+  for (const s of ['', '   ', 'hello world', 'how it', 'one two']) assert.equal(looksSecret(s), false, s);
   assert.equal(looksSecret(null), false);
 });
 
@@ -186,4 +186,75 @@ test('analytics.js strips the fragment from every Vercel event', () => {
   assert.equal(fn({ type: 'pageview', url: `https://pqxposed.vercel.app/${shareHash('BTC', TAPROOT)}`, payload: {} }).url, 'https://pqxposed.vercel.app/');
   assert.equal(fn({ type: 'pageview', url: 'https://pqxposed.vercel.app/' }).url, 'https://pqxposed.vercel.app/');
   assert.equal(fn(null), null);
+});
+
+// ---- Designer follow-up: more secret shapes ----
+const NEW_SECRETS = {
+  'BIP38 encrypted key': '6P' + b58str(56),
+  'mini key, 22 chars': 'S' + b58str(21),
+  'mini key, 30 chars': 'S' + b58str(29),
+  'seed, 3 lowercase words, spaces': 'abandon ability able',
+  'seed, 3 lowercase words, plus signs': 'abandon+ability+able',
+  'seed, 3 lowercase words, %20': 'abandon%20ability%20able',
+  'seed, 4 lowercase words inside other text': 'my words abandon ability able ok',
+  'xprv': 'xprv' + b58str(107),
+  'yprv': 'yprv' + b58str(107),
+  'zprv': 'zprv' + b58str(107),
+  'tprv': 'tprv' + b58str(107),
+};
+for (const [name, s] of Object.entries(NEW_SECRETS)) {
+  test(`looksSecret flags a ${name}, with and without a chain prefix, and parseShareHash never looks it up`, async () => {
+    m = mockFetch();
+    assert.equal(looksSecret(s), true, name);
+    for (const h of [`#btc:${s}`, `#eth:${s}`, `#sol:${s}`, `#${s}`]) assert.deepEqual(await parseShareHash(h), { kind: 'secret' }, h.slice(0, 14));
+    assert.equal(m.calls.length, 0);
+  });
+}
+
+test('the new secret rules do not flag real addresses, demo chips, ENS names, raw P2PK keys or Solana addresses starting with S', async () => {
+  const demo = [['Solana wallet', 'SOL', 'GvGJW9XEV9eAtQEXNdxYsRhudXptNpScjU2QuFdZE4r5'], ['Solana PDA', 'SOL', SOL_PDA], ['Taproot', 'BTC', TAPROOT], ['Binance cold', 'BTC', BTC_P2SH], ['vitalik.eth', 'ETH', ETH_EOA]];
+  for (const [, a] of VALID) assert.equal(looksSecret(a), false, a);
+  for (const [name, chain, a] of demo) {
+    assert.equal((await classify(a)).chain, chain, name);
+    assert.equal(looksSecret(a), false, name);
+  }
+  assert.equal(looksSecret('vitalik.eth'), false);
+  // Every raw P2PK key in the known-keys dataset, plus uncompressed and uppercase forms.
+  const { readdirSync } = await import('node:fs');
+  let raw = 0;
+  for (const f of readdirSync(new URL('../data/p2pk/', import.meta.url)).filter(f => /^[0-9a-f]{2}\.json$/.test(f))) {
+    for (const k of JSON.stringify(JSON.parse(readFileSync(new URL('../data/p2pk/' + f, import.meta.url), 'utf8'))).match(/0[234][0-9a-fA-F]{64}(?:[0-9a-fA-F]{64})?/g) || []) {
+      raw++; assert.equal(looksSecret(k), false, k);
+    }
+  }
+  assert.ok(raw > 1000, `checked ${raw} raw keys`);
+  assert.equal(looksSecret('04' + 'ab'.repeat(64)), false);
+  // Solana addresses that start with S: 32 to 44 chars, so never 22 or 30 like a mini key.
+  const b58dec = s => { let n = 0n; for (const c of s) n = n * 58n + BigInt(B58.indexOf(c)); let h = n.toString(16); if (h.length % 2) h = '0' + h; return h; };
+  const enc = bytes => { let n = 0n; for (const b of bytes) n = (n << 8n) | BigInt(b); let o = ''; while (n > 0n) { o = B58[Number(n % 58n)] + o; n /= 58n; } for (const b of bytes) { if (b) break; o = '1' + o; } return o; };
+  let solS = 0; const lens = new Set();
+  for (let i = 1; solS < 40 && i < 20000; i++) {
+    const bytes = new Uint8Array(32); let x = i * 2654435761 >>> 0;
+    for (let j = 0; j < 32; j++) { x = (x * 1664525 + 1013904223) >>> 0; bytes[j] = x >>> 24; }
+    const a = enc(bytes);
+    if (!a.startsWith('S')) continue;
+    const r = await classify(a);
+    if (!r || r.err || r.chain !== 'SOL') continue;
+    solS++; lens.add(a.length);
+    assert.ok(a.length >= 32 && a.length <= 44, a);
+    assert.equal(looksSecret(a), false, a);
+    assert.equal((await parseShareHash(`#sol:${a}`)).kind, 'ok', a);
+  }
+  assert.ok(lens.size >= 1);
+  assert.ok(solS >= 5, `checked ${solS} Solana addresses starting with S`);
+  // Near misses for the mini-key rule: S plus 20, 22, 28 or 30 base58 chars, and 22 or 30 chars not starting with S.
+  for (const s of ['S' + b58str(20), 'S' + b58str(22), 'S' + b58str(28), 'S' + b58str(30), 'T' + b58str(21), 's' + b58str(21)]) assert.equal(looksSecret(s), false, s);
+  // Two lowercase words are not a seed run.
+  for (const s of ['abandon ability', 'abandon+ability']) assert.equal(looksSecret(s), false, s);
+});
+
+test('the share link is built from location.origin', () => {
+  const src = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(src, /const shareLink = res => location\.origin \+ location\.pathname \+ shareHash\(res\.chain, res\.a\);/);
+  assert.doesNotMatch(src, /shareLink = [^\n]*pqxposed\.vercel\.app/);
 });

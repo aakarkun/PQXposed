@@ -141,7 +141,7 @@ function verdictOf(res) {
 // Third state: a check failed, so we can't say either way. Never shown as Hidden.
 function renderUnknown(res) {
   $('out').innerHTML = `<span class="tag unkc">${esc(res.r.chain)} · ${esc(res.r.type)}</span>
-  <div class="vbar vbar--na" role="status">${ICON.na}<p class="vline"><span class="vlead">Can't tell yet:</span> we couldn't check this address.</p><p class="vsub">This isn't a sign anything is wrong. We couldn't reach the data we need, so we can't say either way.</p></div>
+  <div class="vbar vbar--na" role="status">${ICON.na}<p class="vline"><span class="vlead">Can't tell yet:</span> block explorers are busy right now.</p><p class="vsub">This isn't a sign anything is wrong. We couldn't reach the data we need, so we can't say either way.</p></div>
   <p><button type="button" class="ghost" id="retry">Try again</button></p>
   <details class="more"><summary>What failed</summary><p>${esc(res.what || res.fail)}</p></details>`;
 }

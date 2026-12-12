@@ -43,7 +43,8 @@ const VECTORS = [
     input: 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr',
     chain: 'BTC',
     type: 'Taproot (P2TR)',
-    st: 'taproot_exposed',
+    st: 'hot',
+    kind: 'taproot',
   },
   {
     name: 'ETH EOA (vitalik.eth)',

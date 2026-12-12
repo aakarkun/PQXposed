@@ -49,7 +49,7 @@ export const PLAYBOOK = {
     'Watch Anza\'s Falcon signature plan. No dates yet.',
   ],
   // Taproot (bc1p) gets its own steps: unlike other Bitcoin types, spending is not what exposes it.
-  taproot_exposed: [
+  taproot: [
     'This is a Taproot (bc1p) address. It holds a tweaked public key, not a hash.',
     'The key is on chain from the moment coins arrive, even if you never spend.',
     'Not spending or not reusing it doesn\'t hide the key.',

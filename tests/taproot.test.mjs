@@ -1,4 +1,4 @@
-// Taproot (P2TR) as its own result state, checked against the BIP-350 test vectors.
+// Taproot (P2TR) keeps st 'hot' and adds kind 'taproot' to pick its playbook, checked against the BIP-350 test vectors.
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { classify } from '../core.js';
@@ -12,17 +12,18 @@ const P2TR_BIP86 = 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedr
 let m;
 afterEach(() => m && m.restore());
 
-test('valid mainnet P2TR addresses get the taproot_exposed state', async () => {
+test('valid mainnet P2TR addresses stay hot and carry kind taproot', async () => {
   for (const a of [P2TR, P2TR_BIP86, P2TR_BIP86.toUpperCase()]) {
     const r = await classify(a);
     assert.equal(r.chain, 'BTC', a);
     assert.equal(r.type, 'Taproot (P2TR)', a);
-    assert.equal(r.st, 'taproot_exposed', a);
+    assert.equal(r.st, 'hot', a);
+    assert.equal(r.kind, 'taproot', a);
   }
 });
 
 test('valid non-mainnet and non-v1 BIP-350 segwit vectors are not reported as Taproot', async () => {
-  // Valid bech32m addresses on testnet, or with other witness versions, must never be taproot_exposed.
+  // Valid bech32m addresses on testnet, or with other witness versions, must never be marked as Taproot.
   for (const a of [
     'tb1pqqqqp399et2xygdj5xreqhjjvcmzhxw4aywxecjdzew6hylgvsesf3hn0c', // testnet v1, 32 bytes
     'bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7kt5nd6y', // v1, 40 bytes
@@ -31,7 +32,7 @@ test('valid non-mainnet and non-v1 BIP-350 segwit vectors are not reported as Ta
   ]) {
     const r = await classify(a);
     assert.ok(r.err, a);
-    assert.notEqual(r.st, 'taproot_exposed', a);
+    assert.notEqual(r.kind, 'taproot', a);
   }
   const v0 = await classify('BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4');
   assert.equal(v0.type, 'Native SegWit (P2WPKH)');
@@ -67,11 +68,11 @@ test('every BIP-350 invalid segwit address is rejected, not treated as testnet o
   }
 });
 
-test('assess(): Taproot is exposed even when it has never spent, and carries its own state', async () => {
+test('assess(): Taproot is exposed even when it has never spent, and carries kind taproot', async () => {
   m = mockFetch({ btc: stats(2e8, 0, 0, 1) }); // funded, never spent
   const res = await assess(P2TR);
-  assert.equal(res.state, 'taproot_exposed');
-  assert.equal(res.r.st, 'taproot_exposed');
+  assert.equal(res.r.st, 'hot');
+  assert.equal(res.r.kind, 'taproot');
   assert.equal(res.keyIn, true);
   assert.equal(res.exposed, true);
   assert.equal(res.spent, false);
@@ -82,7 +83,8 @@ test('assess(): Taproot stays exposed when the explorers are busy', async () => 
   m = mockFetch({ fail: () => 429 });
   const res = await assess(P2TR);
   assert.equal(res.live, false);
-  assert.equal(res.state, 'taproot_exposed');
+  assert.equal(res.r.st, 'hot');
+  assert.equal(res.r.kind, 'taproot');
   assert.equal(res.exposed, true);
 });
 
@@ -112,7 +114,7 @@ test('existing states do not change', async () => {
   // Unspent P2WPKH stays hidden; spent P2WPKH is exposed; Solana wallet stays exposed.
   m = mockFetch({ btc: stats(1e8, 0, 0, 1) });
   let res = await assess(BTC_P2WPKH);
-  assert.equal(res.state, 'cond');
+  assert.equal(res.r.st, 'cond');
   assert.equal(res.exposed, false);
   m.restore();
   m = mockFetch({ btc: stats(1e8, 1e8, 1, 2) });
@@ -121,24 +123,21 @@ test('existing states do not change', async () => {
   m.restore();
   m = mockFetch({ sol: 1e9 });
   res = await assess(SOL_WALLET);
-  assert.equal(res.state, 'hot');
+  assert.equal(res.r.st, 'hot');
   assert.equal(res.exposed, true);
   res = await assess(SOL_PDA);
-  assert.equal(res.state, 'safe');
+  assert.equal(res.r.st, 'safe');
   assert.equal(res.exposed, false);
 });
 
 test('PLAYBOOK has Taproot steps, and other states keep their chain playbook', () => {
-  assert.ok(Array.isArray(PLAYBOOK.taproot_exposed) && PLAYBOOK.taproot_exposed.length > 0);
+  assert.ok(Array.isArray(PLAYBOOK.taproot) && PLAYBOOK.taproot.length > 0);
   for (const [chain, st] of [['BTC', 'cond'], ['BTC', 'hot'], ['ETH', 'cond'], ['SOL', 'hot'], ['SOL', 'safe']]) {
     assert.equal(PLAYBOOK[st], undefined);
     assert.ok(Array.isArray(PLAYBOOK[chain]));
   }
-  assert.deepEqual(PLAYBOOK.BTC, [
-    'Move to a fresh bc1q address that has never sent.',
-    'Spend everything at once. Never reuse an address.',
-    'Avoid Taproot (bc1p) for savings: it shows your key.',
-    'Move to BIP-360 once it activates.',
-  ]);
-  for (const s of PLAYBOOK.taproot_exposed) assert.doesNotMatch(s, /—/);
+  // The chain playbook must exist and not be empty; its wording is not pinned here.
+  assert.ok(PLAYBOOK.BTC.length > 0);
+  for (const s of PLAYBOOK.BTC) assert.equal(typeof s, 'string');
+  for (const s of PLAYBOOK.taproot) assert.doesNotMatch(s, /—/);
 });

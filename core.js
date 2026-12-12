@@ -27,7 +27,7 @@ async function classify(raw){
     if(r.bad)return{err:'That looks like a Bitcoin bech32 address but it breaks the bech32 or bech32m encoding rules.'};
     if(r.hrp==='tb')return testnet();
     if(r.hrp!=='bc')return{err:'Unrecognised bech32 prefix.'};
-    if(r.ver===1&&r.len===32)return{chain:'BTC',type:'Taproot (P2TR)',st:'taproot_exposed',why:'A Taproot address contains a 32-byte tweaked public key directly. It is exposed from the moment it receives coins, spent or not.'};
+    if(r.ver===1&&r.len===32)return{chain:'BTC',type:'Taproot (P2TR)',st:'hot',kind:'taproot',why:'A Taproot address contains a 32-byte tweaked public key directly. It is exposed from the moment it receives coins, spent or not.'};
     if(r.ver===0&&r.len===20&&r.enc==='bech32')return{chain:'BTC',type:'Native SegWit (P2WPKH)',st:'cond',cond:'This address has spent (sent) coins at least once',why:'The address is a hash of the key. Spending reveals the key in the witness, so any coins still at a reused address are exposed.'};
     if(r.ver===0&&r.len===32&&r.enc==='bech32')return{chain:'BTC',type:'SegWit script (P2WSH)',st:'cond',cond:'This address has spent coins at least once',why:'The address is a hash of a script, often a multisig. The first spend reveals the script and every public key in it.'};
     return{err:'Unrecognised bech32 witness program.'}}

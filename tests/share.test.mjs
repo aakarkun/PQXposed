@@ -164,12 +164,12 @@ test('buildSummary leads with the verdict, shortens the address and ends with th
     "Not safe: this BTC address's public key is on chain.",
     'Address: bc1p5c…drcr (BTC)',
     'Exposed since May 2023. $18,174 at risk on Q-day.',
-    `Check any address: ${link}`,
+    `See this result: ${link}`,
   ].join('\n'));
   const s = buildSummary(hidden, 'https://pqxposed.vercel.app/#btc:x', ctx).split('\n');
   assert.equal(s[0], "Safe for now: this BTC address's public key is still hidden.");
   assert.equal(s[1], 'Address: bc1q58…6uug (BTC)'.replace('bc1q58…6uug', shortAddr(BTC_P2WPKH)));
-  assert.ok(s.at(-1).startsWith('Check any address: https://'));
+  assert.ok(s.at(-1).startsWith('See this result: https://'));
   assert.ok(!buildSummary(exposed, 'https://x/#btc:y', ctx).includes(TAPROOT), 'full address appears only inside the link');
 });
 
@@ -196,6 +196,9 @@ const NEW_SECRETS = {
   'seed, 3 lowercase words, spaces': 'abandon ability able',
   'seed, 3 lowercase words, plus signs': 'abandon+ability+able',
   'seed, 3 lowercase words, %20': 'abandon%20ability%20able',
+  'seed, 3 lowercase words, slashes': 'abandon/ability/able',
+  'seed, 12 lowercase words, slashes': SEED.replaceAll(' ', '/'),
+  'seed, 12 mixed-case words, slashes': SEED.replaceAll(' ', '/').replace('abandon', 'Abandon').replace('able', 'Able'),
   'seed, 4 lowercase words inside other text': 'my words abandon ability able ok',
   'xprv': 'xprv' + b58str(107),
   'yprv': 'yprv' + b58str(107),
@@ -251,6 +254,7 @@ test('the new secret rules do not flag real addresses, demo chips, ENS names, ra
   for (const s of ['S' + b58str(20), 'S' + b58str(22), 'S' + b58str(28), 'S' + b58str(30), 'T' + b58str(21), 's' + b58str(21)]) assert.equal(looksSecret(s), false, s);
   // Two lowercase words are not a seed run.
   for (const s of ['abandon ability', 'abandon+ability']) assert.equal(looksSecret(s), false, s);
+  for (const s of ['abandon/ability', 'abandon/ability/']) assert.equal(looksSecret(s), false, s);
 });
 
 test('the share link is built from location.origin', () => {

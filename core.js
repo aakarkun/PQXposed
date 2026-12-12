@@ -40,7 +40,7 @@ const B58C='[1-9A-HJ-NP-Za-km-z]';
 // Deliberately broad: a false alarm costs one click, a missed secret costs someone their coins.
 function looksSecret(s){
   const t=String(s??'').trim();if(!t)return false;
-  const words=t.split(/[\s,;+_.-]+/).filter(Boolean);
+  const words=t.split(/[\s,;+_./-]+/).filter(Boolean);
   if(words.length>=12&&words.every(w=>/^[a-z]{2,10}$/i.test(w)))return true;
   if(/^(0x)?[0-9a-f]{64}$/i.test(t))return true;
   if(new RegExp(`^(?:[59]${B58C}{50}|[KLc]${B58C}{51})$`).test(t))return true;
@@ -48,8 +48,8 @@ function looksSecret(s){
   if(new RegExp(`^${B58C}{86,88}$`).test(t))return true;
   if(new RegExp(`^6P${B58C}{56}$`).test(t))return true; // BIP38 encrypted private key, 58 chars
   if(new RegExp(`^S(?:${B58C}{21}|${B58C}{29})$`).test(t))return true; // mini private key, 22 or 30 chars (Solana addresses are 32 to 44)
-  // A run of 3 or more lowercase words joined by spaces, + or %20 is seed-phrase shaped. Addresses never contain spaces.
-  if(/(?:^|[^a-z])[a-z]+(?:(?:\s+|\+|%20)[a-z]+){2,}(?![a-z])/.test(t))return true;
+  // A run of 3 or more lowercase words joined by spaces, +, %20 or / is seed-phrase shaped. Addresses never contain spaces or slashes.
+  if(/(?:^|[^a-z])[a-z]+(?:(?:\s+|\+|%20|\/)[a-z]+){2,}(?![a-z])/.test(t))return true;
   if(/^\[\s*\d{1,3}(?:\s*,\s*\d{1,3}){31,}\s*\]$/.test(t))return true;
   return false;
 }

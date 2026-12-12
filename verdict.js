@@ -1,4 +1,4 @@
-// Plain-language verdict and share summary. Pure: no DOM, no network, so tests/verdict.test.mjs can import it.
+// Plain-language verdict and share summary. Pure: no DOM, no network, so tests/share.test.mjs can import it.
 // The exposure rules are NOT decided here: res comes from assess.js and verdictOf() in app.js keeps its logic.
 export const shortAddr = a => a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a; // same as short() in app.js
 
@@ -7,7 +7,7 @@ export const shortAddr = a => a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}
 const EXPOSED_STATES = new Set(['taproot_exposed']);
 const isExposed = res => res.exposed === true || (res.exposed == null && EXPOSED_STATES.has(res.state ?? res.r?.st));
 
-// res: an assess() result with exposed true | false | null. opts.chain adds "BTC" etc. for text read outside the page.
+// res: an assess() result with exposed true | false | null. withChain adds "BTC" etc. for text read outside the page.
 export function verdictCopy(res, { withChain = false } = {}) {
   const who = withChain ? `this ${res.chain || res.r?.chain} address's` : "this address's";
   if (isExposed(res)) return { tone: 'bad', lead: 'Not safe:', rest: `${who} public key is on chain.` };
@@ -46,5 +46,5 @@ export function verdictSub(res, { usd = 0, since = null, mon, money } = {}) {
 export function buildSummary(res, link, ctx) {
   const v = verdictCopy(res, { withChain: true });
   const detail = v.tone === 'ok' ? 'Hidden until the first spend.' : verdictSub(res, ctx);
-  return [`${v.lead} ${v.rest}`, `Address: ${shortAddr(res.a)} (${res.chain})`, detail, `Check any address: ${link}`].filter(Boolean).join('\n');
+  return [`${v.lead} ${v.rest}`, `Address: ${shortAddr(res.a)} (${res.chain})`, detail, `See this result: ${link}`].filter(Boolean).join('\n');
 }

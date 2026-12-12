@@ -167,7 +167,7 @@ try {
     await p.waitForFunction(() => /Exposed since May 2023\./.test(document.getElementById('vsub').textContent));
     await p.click('#copySum');
     assert.equal(await p.evaluate(() => navigator.clipboard.readText()), [
-      "Not safe: this BTC address's public key is on chain.", 'Address: bc1p5c…drcr (BTC)', 'Exposed since May 2023. $18,060 at risk on Q-day.', `Check any address: ${origin}/#btc:${TAPROOT}`].join('\n'));
+      "Not safe: this BTC address's public key is on chain.", 'Address: bc1p5c…drcr (BTC)', 'Exposed since May 2023. $18,060 at risk on Q-day.', `See this result: ${origin}/#btc:${TAPROOT}`].join('\n'));
     await p.waitForFunction(() => /Summary copied/.test(document.getElementById('srStatus').textContent), null, { timeout: 100 + 400 });
     assert.match(await p.textContent('.vstatus'), /Summary copied\. Paste it anywhere\./);
     assert.match(await p.textContent('#copySum'), /Copied/);
